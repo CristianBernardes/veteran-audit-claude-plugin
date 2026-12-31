@@ -78,6 +78,9 @@ OpenCode com Ollama, `flawed-shop`, profundidade padrão, em uma RTX 5090. Relat
 | Qwen3 Coder 30B, depois da correção | 1 | 9 de 17 | 3min21s | Sim |
 | | 2 | Sem relatório válido | 2min41s | Não: escreveu por conta própria na pasta do projeto |
 | | 3 | 9 de 17 | 3min03s | Sim |
+| Qwen3 Coder 30B, com o rascunho feito pelo script | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
+| | 2 | Sem relatório | 3min15s | Não: pulou o verificador e parou |
+| | 3 | 5 de 17 | 2min45s | Sim, mas depois escreveu por cima do arquivo |
 
 O que mudou no núcleo por causa dessas rodadas:
 
@@ -85,9 +88,15 @@ O que mudou no núcleo por causa dessas rodadas:
 - `merge` e `finish` recusam seguir sem as respostas; `save` recusa relatório que esqueceu um achado; `close` recusa apagar relatório que não foi salvo.
 - O script descobre se está no Claude Code, porque o modelo local respondeu errado.
 
-- **Risco em aberto:** na rodada que escreveu por conta própria, o Git enxergava o relatório, porque a pasta foi criada sem o `.gitignore`. Sem hooks, o script não tem como impedir. A solução proposta é o próprio script montar o rascunho do relatório, na fase 5.
+- `finish` escreve o relatório inteiro, e a pessoa recebe esse texto antes de o modelo traduzir.
 
-**Conclusão:** modelo local é **experimental**. Encontra cerca de metade, não achou o XSS nem os pedidos sem login, e uma em cada três rodadas não salvou o relatório. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
+Nas três últimas rodadas, o Git não enxergou nenhum relatório. O que continua errado:
+
+- **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o script não tem como impedir.
+- Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa diz `unknown_pillar`, mas não lista os nomes aceitos.
+- Na rodada 3, 22 respostas dos auditores foram recusadas, e quase tudo o que sobrou veio das ferramentas externas.
+
+**Conclusão:** modelo local é **experimental**. Encontra metade ou menos, não achou o XSS nem os pedidos sem login, e uma em cada três rodadas não salvou o relatório. Pode apagar anotações da pessoa. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
 
 - **Configuração necessária no OpenCode:** agente próprio com temperatura 0,2 e instrução de chamar a ferramenta sem texto antes, contexto de 64 mil e permissão de leitura em `/tmp/veteran-audit-*`. Com o agente padrão, o modelo errou o formato da primeira chamada em 7 de 9 tentativas.
 - A prova do adaptador `any` com 17 de 17 usou um modelo da Anthropic, e sem subagentes a verificação não é independente. O relatório avisa.
