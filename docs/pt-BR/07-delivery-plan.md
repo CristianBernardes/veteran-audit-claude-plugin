@@ -172,7 +172,7 @@ Duas varreduras, em duas contas, na cópia de antes da correção acima. **Nenhu
 - Um auditor pode ler o projeto de outra auditoria aberta pela mesma pessoa.
 - `CLAUDE.md` de subpasta: quem carrega é o Claude Code. Está no README.
 
-**Conferido depois das correções:** os 17 defeitos no Claude Code, e a instalação a partir da pasta local, num perfil vazio: validação sem avisos e cópia instalada igual ao projeto. A instalação pelo GitHub só pode ser testada depois de publicar.
+**Conferido depois das correções:** os 17 defeitos no Claude Code, e a instalação a partir da pasta local, num perfil vazio: validação sem avisos e cópia instalada igual ao projeto. Depois da publicação, a instalação pelo GitHub foi testada do mesmo jeito, com o mesmo resultado.
 
 **A melhorar:** nessa prova, a falta de `USER` no Dockerfile apareceu em três achados, um de cada fonte. O relatório avisa em um deles que é o mesmo defeito, mas a contagem fica maior do que deveria (RF12).
 

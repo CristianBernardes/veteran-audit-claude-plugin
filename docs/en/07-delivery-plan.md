@@ -172,7 +172,7 @@ Two scans, on two accounts, on the copy from before the fix above. **Neither fin
 - An auditor can read the project of another audit opened by the same person.
 - `CLAUDE.md` in a subfolder: Claude Code is what loads it. It is in the README.
 
-**Checked after the fixes:** the 17 defects in Claude Code, and the install from the local folder, in an empty profile: validation without warnings and an installed copy equal to the project. The install from GitHub can only be tested after publication.
+**Checked after the fixes:** the 17 defects in Claude Code, and the install from the local folder, in an empty profile: validation without warnings and an installed copy equal to the project. After publication, the install from GitHub was tested in the same way, with the same result.
 
 **To improve:** in this trial, the missing `USER` in the Dockerfile appeared in three findings, one from each source. The report says in one of them that it is the same defect, but the count is higher than it should be (RF12).
 

@@ -172,7 +172,7 @@ Dos análisis, en dos cuentas, en la copia anterior a la corrección de arriba. 
 - Un auditor puede leer el proyecto de otra auditoría abierta por la misma persona.
 - `CLAUDE.md` de una subcarpeta: quien lo carga es Claude Code. Está en el README.
 
-**Comprobado después de las correcciones:** los 17 defectos en Claude Code, y la instalación desde la carpeta local, en un perfil vacío: validación sin avisos y copia instalada igual al proyecto. La instalación por GitHub solo se puede probar después de publicar.
+**Comprobado después de las correcciones:** los 17 defectos en Claude Code, y la instalación desde la carpeta local, en un perfil vacío: validación sin avisos y copia instalada igual al proyecto. Después de la publicación, la instalación por GitHub se probó de la misma forma, con el mismo resultado.
 
 **Por mejorar:** en esa prueba, la falta de `USER` en el Dockerfile apareció en tres hallazgos, uno de cada fuente. El informe avisa en uno de ellos que es el mismo defecto, pero el conteo queda mayor de lo que debería (RF12).
 
