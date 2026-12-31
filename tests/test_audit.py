@@ -29,13 +29,16 @@ class AuditFlowTest(FolderTest):
 
         planned = self.step("plan", run, "--only", "code", "security")
         self.assertEqual([item["name"] for item in planned["assignments"]], ["code", "security"])
-        place = {"file": "src/app.py", "line": 2, "reason": "r"}
+        place = {"file": "src/app.py", "line": 2, "quote": "two", "reason": "r"}
         found = [
             {**place, "pillar": "error-handling", "severity": "critical", "title": "Real"},
             {**place, "pillar": "dry", "severity": "high", "title": "False alarm"},
             {**place, "pillar": "dry", "severity": "high", "title": "Invented", "line": 99},
         ]
-        (run / "findings" / "code.json").write_text(json.dumps({"findings": found, "pillars": {"dry": "meets"}}))
+        doubts = [{"file": "src/app.py", "text": "Is it used?"}]
+        (run / "findings" / "code.json").write_text(
+            json.dumps({"findings": found, "pillars": {"dry": "meets"}, "set_aside": doubts})
+        )
 
         merged = self.step("merge", run)
         self.assertEqual((merged["to_verify"], len(merged["rejected"])), (2, 1))
@@ -44,11 +47,14 @@ class AuditFlowTest(FolderTest):
         refuted = next(item["id"] for item in review["findings"] if item["title"] == "False alarm")
         (run / "verdict.json").write_text(json.dumps({"verdicts": [{"id": refuted, "verdict": "refuted"}]}))
 
+        (run / "files_read.txt").write_text("src/app.py\nsrc/app.py\n")
         finished = self.step("finish", run)
         self.assertEqual([item["title"] for item in finished["findings"]], ["Real"])
         self.assertEqual((finished["refuted"], finished["rejected"]), (1, 1))
         self.assertEqual(finished["pillars"]["security"], "not_assessed")
         self.assertEqual(finished["coverage"]["missing_answers"], ["security"])
+        self.assertEqual(finished["coverage"]["files_read"], 1)
+        self.assertEqual(finished["set_aside"], doubts)
 
         Path(finished["write_report_to"]).write_text("# Report")
         self.assertEqual(self.step("save", run, code=2)["error"], "needs_consent")

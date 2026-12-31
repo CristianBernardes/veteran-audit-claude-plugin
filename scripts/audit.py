@@ -16,13 +16,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from guard import READ_LOG, REPORT_DRAFT
 from veteran_audit import findings, inventory, plan, report, scanners, target, verdict, workspace
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.groups import GROUPS
 from veteran_audit.sources import load
 from veteran_audit.tools import TOOLS
-
-REPORT_DRAFT = "report.md"
 
 
 def start(arguments):
@@ -118,6 +117,12 @@ def missing_answers(run):
     return [name for name in names if not (run / "findings" / f"{name}.json").is_file()]
 
 
+def count_files_read(run):
+    """Files of the project that some agent really opened, as recorded by the hook."""
+    log = run / READ_LOG
+    return len(set(log.read_text(encoding="utf-8").splitlines())) if log.is_file() else 0
+
+
 def finish(arguments):
     """Apply the verdicts and give the session everything the report needs."""
     run = workspace.find(arguments.run)
@@ -137,8 +142,9 @@ def finish(arguments):
         "refuted": len(refuted),
         "rejected": len(merged["rejected"]),
         "pillars": findings.rate_pillars(answers, remaining),
-        "strengths": findings.collect_strengths(answers, description["path"]),
-        "coverage": {**coverage, "missing_answers": missing_answers(run)},
+        "strengths": findings.collect_notes(answers, description["path"], "strengths"),
+        "set_aside": findings.collect_notes(answers, description["path"], "set_aside"),
+        "coverage": {**coverage, "files_read": count_files_read(run), "missing_answers": missing_answers(run)},
         "write_report_to": str(run / REPORT_DRAFT),
     }
 

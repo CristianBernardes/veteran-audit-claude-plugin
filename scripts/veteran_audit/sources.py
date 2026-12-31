@@ -24,7 +24,7 @@ def load_auditor(text, name):
         raise AuditError("invalid_findings", f"{name} must hold a list of findings.")
     source = f"auditor-{Path(name).stem}"
     # An auditor always read the code, so it cannot use `whole_file` to skip the line check.
-    ours = {"sources": [source], "whole_file": False}
+    ours = {"sources": [source], "whole_file": False, "needs_quote": True}
     return [{**item, **ours} if isinstance(item, dict) else item for item in findings]
 
 

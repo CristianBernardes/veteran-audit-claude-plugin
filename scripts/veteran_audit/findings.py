@@ -55,6 +55,33 @@ def validate_place(finding, root, project_files):
     return file, line
 
 
+def without_spaces(text):
+    return "".join(text.split())
+
+
+def line_of_quote(path, line, quote):
+    """The line, close to the one given, that really holds the quoted code, or None.
+
+    Agents copy code well and count lines badly, so the quote is the proof and the number is a hint.
+    """
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    wanted = without_spaces(quote.strip().splitlines()[0]) if quote.strip() else ""
+    nearby = range(max(1, line - NEARBY_LINES), min(len(lines), line + NEARBY_LINES) + 1)
+    matches = [number for number in nearby if wanted and wanted in without_spaces(lines[number - 1])]
+    return min(matches, key=lambda number: abs(number - line), default=None)
+
+
+def validate_quote(finding, path, line):
+    """Our auditors must quote the code. Scanners and partners read it by themselves."""
+    if not finding.get("needs_quote"):
+        return line
+    quote = finding.get("quote")
+    found = line_of_quote(path, line, quote) if isinstance(quote, str) and line else None
+    if found is None:
+        raise RejectedFindingError("quote_not_found")
+    return found
+
+
 def limit_severity(finding):
     severity = finding["severity"]
     is_too_high = SEVERITIES.index(severity) < SEVERITIES.index("medium")
@@ -65,6 +92,7 @@ def check(finding, root, project_files):
     """Return the finding ready for the report, or raise RejectedFindingError with the reason."""
     validate_fields(finding)
     file, line = validate_place(finding, root, project_files)
+    line = validate_quote(finding, root / file, line)
     checked = {"pillar": finding["pillar"], "severity": limit_severity(finding), "file": file, "line": line}
     checked.update({field: mask(finding[field]) for field in TEXT_FIELDS if isinstance(finding.get(field), str)})
     if isinstance(finding.get("cwe"), str) and re.fullmatch(r"CWE-\d+", finding["cwe"]):
@@ -184,11 +212,11 @@ def rate_pillars(answers, findings):
     return ratings
 
 
-def collect_strengths(answers, root):
-    """Good points, under the same rule as the findings: the file must exist."""
-    strengths = [item for answer in answers for item in answer.get("strengths") or [] if isinstance(item, dict)]
+def collect_notes(answers, root, field):
+    """Strengths or doubts, under the same rule as the findings: the file must exist."""
+    notes = [item for answer in answers for item in answer.get(field) or [] if isinstance(item, dict)]
     return [
         {"file": item["file"], "text": mask(str(item.get("text", "")))}
-        for item in strengths
+        for item in notes
         if locate(Path(root), item.get("file"))
     ]

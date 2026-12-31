@@ -2,7 +2,7 @@ import json
 import unittest
 
 from tests.support import FAKE_GITHUB_TOKEN, FolderTest
-from veteran_audit.findings import collect_strengths, consolidate, rate_pillars
+from veteran_audit.findings import collect_notes, consolidate, rate_pillars
 
 
 def finding(**changes):
@@ -34,12 +34,18 @@ class ConsolidateTest(FolderTest):
             self.number += 1
             path = self.root.parent / f"source{self.number}{suffix}"
             if suffix == ".json":
-                content = {"findings": content}
+                content = {"findings": [self.with_quote(item) if isinstance(item, dict) else item for item in content]}
             text = "\n".join(map(json.dumps, content)) if suffix == ".jsonl" else json.dumps(content)
             path.write_text(text, encoding="utf-8")
             paths.append(path)
         files = {path.relative_to(self.root).as_posix() for path in self.root.rglob("*") if path.name != ".env"}
         return consolidate(self.root, paths, files)
+
+    def with_quote(self, item):
+        """Add the copy of the line that a careful auditor sends, unless the test gives another one."""
+        path, line = self.root / str(item.get("file")), item.get("line")
+        lines = path.read_text().splitlines() if path.is_file() else []
+        return {"quote": lines[line - 1] if type(line) is int and 0 < line <= len(lines) else "", **item}
 
     def reasons(self, *findings):
         return [item["reason"] for item in self.run_with((".json", list(findings)))["rejected"]]
@@ -69,6 +75,21 @@ class ConsolidateTest(FolderTest):
     def test_a_file_that_git_ignores_is_not_a_leak(self):
         self.write(".env", "PASSWORD=x\n")
         self.assertEqual(self.reasons(finding(file=".env", line=1)), ["not_a_project_file"])
+
+    def test_the_quote_must_be_in_the_file(self):
+        invented = [finding(quote="eval(password)"), finding(quote=""), finding(quote=None), finding(quote=["two"])]
+        self.assertEqual(self.reasons(*invented), ["quote_not_found"] * 4)
+        self.write("far.py", "target()\n" + "x\n" * 20)
+        self.assertEqual(self.reasons(finding(file="far.py", line=20, quote="target()")), ["quote_not_found"])
+
+    def test_the_quote_corrects_a_line_counted_wrong(self):
+        self.write("near.py", "a\nb\nif  ready:\nc\nif ready:\n")
+        found = self.run_with((".json", [finding(file="near.py", line=2, quote="if ready:")]))["findings"]
+        self.assertEqual(found[0]["line"], 3)
+
+    def test_the_quote_never_reaches_the_report(self):
+        found = self.run_with((".json", [finding()]))["findings"]
+        self.assertNotIn("quote", found[0])
 
     def test_accepts_the_last_line_without_a_line_break(self):
         self.assertEqual(self.reasons(finding(line=6)), [])
@@ -153,7 +174,7 @@ class ConsolidateTest(FolderTest):
 
     def test_a_strength_also_needs_a_real_file(self):
         answers = [{"strengths": [{"file": "app.py", "text": "good"}, {"file": "no.py", "text": "x"}, "text"]}]
-        self.assertEqual(collect_strengths(answers, self.root), [{"file": "app.py", "text": "good"}])
+        self.assertEqual(collect_notes(answers, self.root, "strengths"), [{"file": "app.py", "text": "good"}])
 
 
 if __name__ == "__main__":

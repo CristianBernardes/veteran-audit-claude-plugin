@@ -10,10 +10,10 @@ import re
 import sys
 
 from veteran_audit import workspace
+from veteran_audit.agents import AGENTS, AUDITOR, VERIFIER
 from veteran_audit.errors import AuditError
 
-AGENTS = ("veteran-audit:auditor", "veteran-audit:verifier")
-REQUIRED_LISTS = {"veteran-audit:auditor": "findings", "veteran-audit:verifier": "verdicts"}
+REQUIRED_LISTS = {AUDITOR: "findings", VERIFIER: "verdicts"}
 
 
 def read_answer(text, agent):
@@ -36,7 +36,7 @@ def read_answer(text, agent):
 
 
 def save_answer(run, answer, agent):
-    if agent == "veteran-audit:verifier":
+    if agent == VERIFIER:
         path = run / "verdict.json"
     else:
         name = str(answer.get("assignment"))
