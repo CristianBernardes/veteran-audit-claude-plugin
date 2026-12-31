@@ -25,7 +25,7 @@ Não reinventamos a roda: chamamos o que é bom e juntamos os resultados.
 
 | Já existe | O que faz bem | Como usamos |
 |---|---|---|
-| `claude-security`, plugin oficial da Anthropic | Busca profunda de vulnerabilidades, com verificação independente | Parceiro opcional, rodando em paralelo |
+| `claude-security`, plugin oficial da Anthropic | Busca profunda de vulnerabilidades, com verificação independente | Parceiro opcional, só quando a pessoa pede |
 | Gitleaks, Semgrep, OSV-Scanner, Trivy | Segredos, padrões inseguros, dependências, contêineres | Rodam se instalados; se não, sugerimos instalar |
 | Plugins de revisão (SOLID, DRY, arquitetura) | Cada um cobre uma parte dos pilares | Inspiração de ideia, sem copiar código nem texto |
 

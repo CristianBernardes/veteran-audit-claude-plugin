@@ -95,7 +95,7 @@ A auditoria também roda com um modelo no seu computador, pelo [OpenCode](https:
 
 Antes da primeira versão, o Veteran Audit examinou o próprio código e o reprovou em segurança. Depois, o `claude-security`, da Anthropic, também examinou. Ele ficou sem tokens antes do relatório, então recuperamos as 78 suspeitas e conferimos uma a uma.
 
-Duas eram graves, e reproduzimos as duas: um `.git/config` preparado no projeto avaliado podia executar um programa no seu computador, uma vez pelo Git e outra pelo Semgrep. As duas estão corrigidas, cada uma com seu teste. [O que foi corrigido, o que não foi e por quê](docs/planejamento/07-plano-de-entrega.md) é público.
+Duas eram graves, e reproduzimos as duas: um `.git/config` preparado no projeto avaliado podia executar um programa no seu computador, uma vez pelo Git e outra pelo Semgrep. As duas estão corrigidas, cada uma com seu teste. [O que foi corrigido, o que não foi e por quê](docs/pt-BR/07-delivery-plan.md) é público.
 
 ## Privacidade e limites
 
@@ -114,7 +114,7 @@ Avalie só o que é seu, o que é código aberto ou o que você tem permissão p
 make check
 ```
 
-O projeto, as decisões e todas as medições, inclusive as ruins, estão em [docs/planejamento](docs/planejamento).
+O projeto, as decisões e todas as medições, inclusive as ruins, estão em [docs/pt-BR](docs/pt-BR/README.md).
 
 ## Autor e licença
 

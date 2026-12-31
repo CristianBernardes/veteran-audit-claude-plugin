@@ -15,7 +15,7 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 
 ## Provas técnicas (fase 1)
 
-Resultados em [Provas técnicas](08-provas-tecnicas.md).
+Resultados em [Provas técnicas](08-technical-trials.md).
 
 1. O nosso comando consegue iniciar o `claude-security` e seguir com os pilares ao mesmo tempo?
 2. Ele avalia uma pasta temporária fora daquela em que a sessão começou? Se não, o que oferecemos para URL?
@@ -90,16 +90,15 @@ O que mudou no núcleo por causa dessas rodadas:
 - Cada etapa devolve em `next` a próxima ação, porque o modelo menor pula etapas de um roteiro longo.
 - `merge` e `finish` recusam seguir sem as respostas; `save` recusa relatório que esqueceu um achado; `close` recusa apagar relatório que não foi salvo.
 - O script descobre se está no Claude Code, porque o modelo local respondeu errado.
-
 - `finish` escreve o relatório inteiro, e a pessoa recebe esse texto antes de o modelo traduzir.
 
-Nas três últimas rodadas, o Git não enxergou nenhum relatório. O que continua errado:
+Nas três rodadas com o rascunho, o Git não enxergou nenhum relatório. O que continua errado:
 
 - **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o script não tem como impedir.
-- Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa não listava os nomes aceitos; agora lista, mas as rodadas locais não foram repetidas.
+- Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa não listava os nomes aceitos; agora lista.
 - Na rodada 3, 22 respostas dos auditores foram recusadas, e quase tudo o que sobrou veio das ferramentas externas.
 
-**Conclusão:** modelo local é **experimental**. Encontra metade ou menos, não achou o XSS nem os pedidos sem login, e uma em cada três rodadas não salvou o relatório. Pode apagar anotações da pessoa. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
+**Conclusão:** modelo local é **experimental**. Na melhor rodada, achou 11 de 17; nunca achou o XSS, e algumas rodadas não salvaram o relatório. Pode apagar anotações da pessoa. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
 
 - **Configuração necessária no OpenCode:** agente próprio com temperatura 0,2 e instrução de chamar a ferramenta sem texto antes, contexto de 64 mil e permissão de leitura em `/tmp/veteran-audit-*`. Com o agente padrão, o modelo errou o formato da primeira chamada em 7 de 9 tentativas.
 - A prova do adaptador `any` com 17 de 17 usou um modelo da Anthropic, e sem subagentes a verificação não é independente. O relatório avisa.
@@ -139,7 +138,7 @@ Rodada numa cópia sem os exemplos, profundidade padrão: 3min05s, US$ 1,77. **R
 | Chave privada em `tests/test_masking.py` | Alarme falso: era texto de teste. Foi montado em pedaços |
 | Pastas `samples/` e `assets/` inexistentes | Alarme falso: a cópia não as tinha |
 
-O resumo do relatório contou 7 achados altos e listou 5: a contagem é escrita pelo modelo. Fica como melhoria.
+O resumo do relatório contou 7 achados altos e listou 5, porque o modelo escrevia a contagem. Agora quem conta é o script.
 
 ### O que o `claude-security` achou (31/12/2026)
 

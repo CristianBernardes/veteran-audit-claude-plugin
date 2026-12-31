@@ -26,12 +26,12 @@ Prioridade: **D** = deve ter na primeira versão, **P** = pode vir depois.
 | RF05 | Detectar sistema operacional e ferramentas instaladas, e sugerir o comando de instalação das que faltam | D |
 | RF06 | Só instalar ferramenta com um "sim" da pessoa. Sem ela, seguir e declarar a lacuna | D |
 | RF07 | Mostrar o escopo e o tamanho do trabalho antes de começar, e pedir confirmação | D |
-| RF08 | Avaliar os [pilares](04-pilares.md), cada um com situação e evidências | D |
+| RF08 | Avaliar os [pilares](04-pillars.md), cada um com situação e evidências | D |
 | RF09 | Apontar vulnerabilidades com severidade, CWE, cenário de exploração em texto e correção | D |
 | RF10 | **Opcional.** Rodar o `claude-security` só quando a pessoa pedir pelo nome, e juntar os achados | P |
 | RF11 | Verificar os achados críticos e altos com um segundo agente, que tenta refutá-los | D |
 | RF12 | Juntar achados repetidos de fontes diferentes em um só, citando as fontes | D |
-| RF13 | Gravar `SCRATCHPAD.md` em pasta não versionada (regra em [Arquitetura](05-arquitetura.md#onde-o-relatório-é-gravado)) | D |
+| RF13 | Gravar `SCRATCHPAD.md` em pasta não versionada (regra em [Arquitetura](05-architecture.md#onde-o-relatório-é-gravado)) | D |
 | RF14 | Escrever no idioma da conversa, ou no idioma pedido | D |
 | RF15 | Limitar a avaliação a uma pasta, a um pilar ou só à segurança | D |
 | RF16 | Oferecer três profundidades: rápida, padrão e profunda | D |
@@ -50,7 +50,7 @@ Prioridade: **D** = deve ter na primeira versão, **P** = pode vir depois.
 | RNF06 | **Concisão:** resumo de uma tela, achados ordenados por prioridade | Teste de formato |
 | RNF07 | **Independência de linguagem:** da mais antiga à que ainda não existe; ferramentas específicas só somam | Projetos de teste em linguagens diferentes |
 | RNF08 | **Poucas dependências:** o básico funciona só com Claude Code, Git e o interpretador dos scripts | Instalação limpa |
-| RNF09 | **Documentação:** README em inglês, português e espanhol, com o mesmo conteúdo | Teste que compara seções e comandos |
+| RNF09 | **Documentação:** README e planejamento em inglês, português e espanhol, com o mesmo conteúdo | Teste que compara estrutura, comandos e links |
 | RNF11 | **Independência de IA:** funciona em qualquer agente que leia arquivos e rode comandos, inclusive com modelo local | O mesmo projeto de teste em cada ferramenta declarada |
 | RNF10 | **Honestidade:** nenhum número de desempenho ou economia sem medição publicada | Revisão |
 

@@ -95,7 +95,7 @@ The audit also runs with a model on your own computer, through [OpenCode](https:
 
 Before the first release, Veteran Audit examined its own code and failed it in security. Then Anthropic's `claude-security` examined it too. It ran out of tokens before the report, so we recovered its 78 suspicions and checked them one by one.
 
-Two were serious, and we reproduced both: a prepared `.git/config` in the audited project could run a program on your computer, once through Git and once through Semgrep. Both are fixed, with a test for each. [What was fixed, what was not and why](docs/planejamento/07-plano-de-entrega.md) is public (Portuguese).
+Two were serious, and we reproduced both: a prepared `.git/config` in the audited project could run a program on your computer, once through Git and once through Semgrep. Both are fixed, with a test for each. [What was fixed, what was not and why](docs/en/07-delivery-plan.md) is public.
 
 ## Privacy and limits
 
@@ -114,7 +114,7 @@ Audit only what is yours, what is open source, or what you have permission to te
 make check
 ```
 
-The design, the decisions and every measurement, including the bad ones, are in [docs/planejamento](docs/planejamento) (Portuguese).
+The design, the decisions and every measurement, including the bad ones, are in [docs/en](docs/en/README.md).
 
 ## Author and license
 

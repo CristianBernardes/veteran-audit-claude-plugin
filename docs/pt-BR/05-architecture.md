@@ -12,7 +12,7 @@
       |
       +-- 4a. Ferramentas        script   Gitleaks, Semgrep, OSV-Scanner, Trivy
       +-- 4b. Auditores A a D    agentes  pilares, em paralelo
-      +-- 4c. Segurança          claude-security OU auditor E
+      +-- 4c. Segurança          auditor E, ou claude-security se a pessoa pedir
       |
  5. Consolidar    script   confere arquivo e linha, junta repetidos, mascara segredos
  6. Verificar     agente   tenta refutar os achados críticos e altos
@@ -20,7 +20,7 @@
  8. Proteger      script   confirma que o Git ignora o arquivo, grava e apaga a cópia temporária
 ```
 
-Os auditores A a D começam **antes** da etapa 4c, porque o `claude-security` ocupa a sessão até terminar. Ele faz a própria confirmação de custo, e o nosso plugin nunca responde por ela.
+Quando a pessoa pede o `claude-security`, os auditores A a D começam **antes** dele, porque ele ocupa a sessão até terminar. Ele também faz a própria confirmação de custo, e o nosso plugin nunca responde por ela.
 
 ## Quem faz o quê
 
@@ -85,7 +85,7 @@ O auditor também envia `quote`, a cópia exata da linha. O script procura o tre
 | Vários avisos do mesmo pacote | Viram um achado, porque uma atualização resolve todos |
 | Mesma linha, defeitos diferentes | Mantém os dois e marca o par para o verificador ler o código |
 
-A terceira regra existe porque uma linha pode ter dois defeitos de verdade: na prova técnica, a mesma chamada tinha injeção de comando **e** falta de limite de tempo.
+A última regra existe porque uma linha pode ter dois defeitos de verdade: na prova técnica, a mesma chamada tinha injeção de comando **e** falta de limite de tempo.
 
 As ferramentas externas são lidas pelo formato SARIF, que todas exportam. Do `claude-security` lemos o JSONL, porque o SARIF dele não distingue crítico de alto.
 
@@ -120,7 +120,7 @@ O Veteran Audit serve para qualquer IA que leia arquivos e rode comandos. O que 
 | Auditores | Um arquivo de tarefa com tudo o que é preciso | Agentes do plugin, em paralelo | Subagentes ou a própria sessão, um por vez |
 | Entrega da resposta | Mesmo JSON, mesma conferência | O hook salva sozinho | O agente grava o arquivo e chama `check` |
 | Ler só o projeto | Pedido nas instruções | Imposto por hook | Só pedido, e o relatório avisa |
-| `claude-security` | Não conhece | Oferecido | Não existe |
+| `claude-security` | Não conhece | Só se a pessoa pedir pelo nome | Não existe |
 
 A pasta `skills/audit/` segue o padrão aberto Agent Skills e funciona sozinha quando copiada.
 
