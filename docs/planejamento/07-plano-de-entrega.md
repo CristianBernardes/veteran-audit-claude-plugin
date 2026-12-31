@@ -62,7 +62,7 @@ Mesmas condições da fase 3, uma rodada de cada.
 |---|---|---|---|
 | Claude Code com o plugin, `flawed-shop`, depois da separação | 16 de 17; o outro apareceu só como pergunta | 2min26s | US$ 0,78 |
 | Claude Code com o plugin, `old-payroll` (COBOL e JCL) | 11 de 11, e mais dois que não sabíamos | 2min12s | US$ 0,68 |
-| Só a pasta da skill, adaptador `any`, sem plugin, hooks nem agentes | 16 de 17 | 2min13s | US$ 0,53 |
+| Só a pasta da skill, adaptador `any`, sem plugin, hooks nem agentes | 17 de 17 | 2min13s | US$ 0,53 |
 | OpenCode com Ollama, modelo local DeepHat 7B | Não começou: o modelo escreve a chamada da ferramenta como texto | - | - |
 
 - A prova do adaptador `any` usou um modelo da Anthropic. Mostra que o núcleo não depende do plugin, mas ainda não que outra IA dá conta.
