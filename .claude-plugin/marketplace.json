@@ -1,0 +1,12 @@
+{
+  "name": "cristian-bernardes",
+  "description": "Open plugins by Cristian Bernardes",
+  "owner": { "name": "Cristian Bernardes" },
+  "plugins": [
+    {
+      "name": "veteran-audit",
+      "source": "./",
+      "description": "Audits any codebase, local or from a Git URL, against classic engineering principles and security, with evidence for every finding"
+    }
+  ]
+}
