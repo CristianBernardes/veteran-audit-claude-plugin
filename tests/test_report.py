@@ -117,6 +117,35 @@ class ProtectTest(FolderTest):
         self.save(create=True)
         self.assertNotIn(FAKE_GITHUB_TOKEN, (self.root / ".docs/SCRATCHPAD.md").read_text())
 
+    def test_text_from_the_project_does_nothing_in_the_report(self):
+        self.report.write_text("![](https://a.example/x) <!-- hidden `<b>` and a < b", encoding="utf-8")
+        self.save(create=True)
+        text = (self.root / ".docs/SCRATCHPAD.md").read_text()
+        self.assertIn("!\\[](https://a.example/x) &lt;!-- hidden `<b>` and a < b", text)
+
+    def test_warns_about_text_that_is_not_ours(self):
+        self.assertFalse(self.save(create=True)["has_other_text"])
+        path = self.root / ".docs/SCRATCHPAD.md"
+        path.write_text("Nothing was found.\n" + path.read_text())
+        self.assertTrue(self.save()["has_other_text"])
+
+    def test_a_secret_shaped_text_cannot_hide_the_findings_after_it(self):
+        self.report.write_text("-----BEGIN " + "PRIVATE KEY-----\n`a.py:5`", encoding="utf-8")
+        finding = {"file": "a.py", "line": 5, "title": "t"}
+        self.assert_refused("report_incomplete", report.require_findings, self.report, [finding])
+
+    def test_avoids_a_folder_with_the_same_name_in_other_case(self):
+        self.write(".gitignore", ".docs/\n")
+        self.write(".docs/scratchpad.md", "versioned")
+        self.assertEqual(report.where(self.root)["folder"], ".veteran-audit")
+
+    def test_the_projects_settings_cannot_move_the_report(self):
+        other = self.root.parent / "other"
+        other.mkdir()
+        self.git("config", "core.worktree", str(other))
+        self.assert_refused("git_refused", self.save, create=True)
+        self.assertEqual(list(other.iterdir()), [])
+
     def test_the_repository_name_cannot_leave_the_folder(self):
         result = self.save(name="../../github.com/owner/project", create=True)
         self.assertTrue(result["report"].startswith(str(self.root / ".docs")))

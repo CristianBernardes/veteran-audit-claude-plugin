@@ -30,8 +30,9 @@ def rate_pillars(answers: list[Answer], findings: list[Finding]) -> dict[str, st
 def collect_notes(answers: list[Answer], root: str | Path, field: str, project_files: Collection[str]) -> list[Note]:
     """Strengths or doubts, under the same rule as the findings: the file must exist and belong to the project."""
     notes = [item for answer in answers for item in answer.get(field) or [] if isinstance(item, dict)]
+    located = [(locate(Path(root), item.get("file")), item) for item in notes]
     return [
-        {"file": item["file"], "text": mask(str(item.get("text", "")))}
-        for item in notes
-        if locate(Path(root), item.get("file")) in project_files
+        {"file": file, "text": mask(str(item.get("text", "")))}
+        for file, item in located
+        if file is not None and file in project_files
     ]

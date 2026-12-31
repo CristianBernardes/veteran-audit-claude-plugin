@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import os
-import shutil
 import subprocess
 from pathlib import Path
 
 from veteran_audit.contracts import ScannerResult
+from veteran_audit.git import environment_for_scanners
+from veteran_audit.programs import find_program
 
 SETTINGS = Path(__file__).resolve().parent.parent.parent / "settings"
 TIMEOUT_SECONDS = 540
@@ -17,6 +17,7 @@ FOUND_PROBLEMS: dict[str, set[int]] = {"osv-scanner": {1}}
 
 
 def command_for(name: str, folder: str, output: str) -> list[str]:
+    # `--no-resolve` and `--offline-scan` keep the project from choosing servers for us to contact.
     commands = {
         "gitleaks": [
             "gitleaks", "dir", folder, "--config", str(SETTINGS / "gitleaks.toml"), "--redact", "--no-banner",
@@ -27,12 +28,13 @@ def command_for(name: str, folder: str, output: str) -> list[str]:
             "--disable-nosem", "--sarif", "--output", output, folder,
         ],
         "osv-scanner": [
-            "osv-scanner", "scan", "source", "--recursive", "--config", str(SETTINGS / "osv-scanner.toml"),
-            "--format", "sarif", "--output-file", output, folder,
+            "osv-scanner", "scan", "source", "--recursive", "--no-resolve",
+            "--config", str(SETTINGS / "osv-scanner.toml"), "--format", "sarif", "--output-file", output, folder,
         ],
         "trivy": [
             "trivy", "filesystem", "--scanners", "misconfig", "--config", "", "--ignorefile", "", "--quiet",
-            "--disable-telemetry", "--skip-version-check", "--format", "sarif", "--output", output, folder,
+            "--disable-telemetry", "--skip-version-check", "--offline-scan",
+            "--format", "sarif", "--output", output, folder,
         ],
     }  # fmt: skip
     return commands[name]
@@ -40,14 +42,15 @@ def command_for(name: str, folder: str, output: str) -> list[str]:
 
 def run_scanner(name: str, folder: Path, scans: Path) -> ScannerResult:
     """Run one scanner. A failure becomes a status, because the audit goes on without it."""
-    if shutil.which(name) is None:
+    program = find_program(name)
+    if program is None:
         return {"name": name, "status": "not_installed"}
     output = scans / f"{name}.sarif"
     try:
         result = subprocess.run(
-            command_for(name, str(folder), str(output)),
+            [program, *command_for(name, str(folder), str(output))[1:]],
             cwd=scans,  # Some scanners also read settings from the current folder.
-            env={**os.environ, "SEMGREP_SEND_METRICS": "off"},
+            env={**environment_for_scanners(), "SEMGREP_SEND_METRICS": "off"},
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=TIMEOUT_SECONDS,

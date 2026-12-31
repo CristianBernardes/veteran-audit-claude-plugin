@@ -12,6 +12,7 @@ from veteran_audit.contracts import Feature, Inventory, Source
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.git import current_commit, find_repository, output_of
 from veteran_audit.languages import FIRST_BYTES, language_of
+from veteran_audit.masking import mask
 from veteran_audit.tools import tool_status
 
 MAX_FILES = 20_000
@@ -36,7 +37,7 @@ FEATURES = {
     "lockfiles": r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|composer\.lock|poetry\.lock|uv\.lock"
     r"|Pipfile\.lock|go\.sum|Cargo\.lock|Gemfile\.lock|mix\.lock|pubspec\.lock|packages\.lock\.json)$",
     "tests": r"(^|/)(tests?|specs?|__tests__|testes|pruebas|e2e)/|(^|/)test_[^/]+$|[._-](test|spec)\.[^/]+$"
-    r"|Tests?\.\w+$",
+    r"|(?-i:Tests?\.\w+$)",
     "ci": r"^(\.github/workflows/|\.gitlab-ci\.yml$|bitbucket-pipelines\.yml$|\.circleci/|Jenkinsfile$|azure-pipelines"
     r"|\.travis\.yml$|\.woodpecker|\.forgejo/workflows/|\.gitea/workflows/)",
     "containers": r"(^|/)((Docker|Container)file[^/]*|(docker-)?compose[\w.-]*\.ya?ml)$",
@@ -55,8 +56,8 @@ FEATURES = {
 }
 FEATURE_PATTERNS = {name: re.compile(pattern, re.I) for name, pattern in FEATURES.items()}
 MAX_FEATURE_EXAMPLES = 10
-# A name with a line break could pass for an instruction in the assignment of an auditor.
-CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+# These could close the code around a name, or open a comment, in an assignment or in the report.
+MARKUP = re.compile(r"[`<>]")
 
 # English, Portuguese and Spanish words for the places where a mistake costs the most.
 SENSITIVE = re.compile(
@@ -85,8 +86,13 @@ def list_files(folder: Path, repository: Path | None) -> list[str]:
     return sorted(files)
 
 
+def is_unsafe_name(relative: str) -> bool:
+    """Whether a name could pass for an instruction or a secret, or cannot be written in an assignment."""
+    return not relative.isprintable() or bool(MARKUP.search(relative)) or mask(relative) != relative
+
+
 def reason_in_the_name(relative: str, versioned: bool) -> str | None:
-    if CONTROL_CHARACTERS.search(relative):
+    if is_unsafe_name(relative):
         return "unsafe_name"
     third_party = THIRD_PARTY_FOLDERS - AMBIGUOUS_FOLDERS if versioned else THIRD_PARTY_FOLDERS
     if third_party.intersection(PurePosixPath(relative).parts[:-1]):
@@ -165,19 +171,11 @@ def read_source(folder: Path, relative: str, changes: Counter[str]) -> Source | 
     }
 
 
-def read_sources(
-    folder: Path, files: list[str], changes: Counter[str], versioned: bool
-) -> tuple[list[Source], list[str], dict[str, int]]:
-    """Return the source files, every file that belongs to the project and how many were left out, by reason."""
+def read_sources(folder: Path, own_files: list[str], changes: Counter[str]) -> tuple[list[Source], Counter[str]]:
+    """Return the source files and how many could not be read, by reason."""
     sources: list[Source] = []
-    own_files: list[str] = []
     skipped: Counter[str] = Counter()
-    for relative in files:
-        reason = reason_to_skip(folder, relative, versioned)
-        if reason:
-            skipped[reason] += 1
-            continue
-        own_files.append(relative)
+    for relative in own_files:
         try:
             source = read_source(folder, relative, changes)
         except OSError:
@@ -187,7 +185,7 @@ def read_sources(
         else:
             if source:
                 sources.append(source)
-    return sources, own_files, dict(skipped)
+    return sources, skipped
 
 
 def summarize_languages(sources: list[Source]) -> dict[str, dict[str, int]]:
@@ -204,8 +202,10 @@ def inspect(target: str | Path) -> Inventory:
     repository = find_repository(folder)
     all_files = list_files(folder, repository)
     files = all_files[:MAX_FILES]
+    reasons = {path: reason_to_skip(folder, path, versioned=bool(repository)) for path in files}
+    own_files = [path for path, reason in reasons.items() if reason is None]
     changes = count_changes(folder, repository)
-    sources, own_files, skipped = read_sources(folder, files, changes, versioned=bool(repository))
+    sources, unread = read_sources(folder, own_files, changes)
     if not sources:
         raise AuditError("no_source_code", "No source code was found in this folder.")
     return {
@@ -217,11 +217,11 @@ def inspect(target: str | Path) -> Inventory:
         "system": platform.system(),
         "files": len(files),
         "truncated": len(all_files) > MAX_FILES,
-        "skipped": skipped,
+        "skipped": dict(Counter(filter(None, reasons.values())) + unread),
         "source_files": len(sources),
         "source_lines": sum(source["lines"] for source in sources),
         "languages": summarize_languages(sources),
-        "features": features_of([path for path in files if not CONTROL_CHARACTERS.search(path)]),
+        "features": features_of([path for path, reason in reasons.items() if reason in (None, "too_large")]),
         "sources": sources,
         "project_files": own_files,
         "tools": tool_status(platform.system()),

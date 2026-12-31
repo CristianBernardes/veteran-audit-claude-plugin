@@ -1,5 +1,8 @@
+import io
+import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from unittest import mock
 
 import guard
@@ -56,6 +59,33 @@ class GuardTest(FolderTest):
         self.link(self.root / "link.txt", self.outside / "private.key")
         self.assertEqual(self.judge(file_path="link.txt"), "deny")
 
+    def test_two_readings_of_a_path_must_agree(self):
+        self.open_audit()
+        (self.root / "a/b/c").mkdir(parents=True)
+        self.link(self.root / "deep", self.root / "a/b/c")
+        self.assertEqual(self.judge(file_path=f"{self.root}/deep/../../private.key"), "deny")
+        with mock.patch.dict("os.environ", {"HOME": str(self.outside), "USERPROFILE": str(self.outside)}):
+            self.assertEqual(self.judge("Grep", pattern="x", path="~"), "deny")
+            self.assertEqual(self.judge("Glob", pattern="~/*"), "deny")
+
+    def test_a_guard_that_fails_closes_the_door(self):
+        run = self.open_audit()
+        (run / workspace.PLAN).write_text("[]")
+        event = {
+            "tool_name": "Read",
+            "agent_type": "veteran-audit:auditor",
+            "cwd": str(self.root),
+            "tool_input": {"file_path": "src/app.py"},
+        }
+        printed = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO(json.dumps(event))), redirect_stdout(printed):
+            guard.main()
+        self.assertIn('"deny"', printed.getvalue())
+
+    def test_another_spelling_does_not_open_a_secret(self):
+        self.open_audit()
+        self.assertEqual(self.judge(file_path="SRC/Leak.PY"), "deny")
+
     def test_a_file_with_a_secret_is_closed(self):
         self.open_audit()
         self.assertEqual(self.judge(file_path="src/leak.py"), "deny")
@@ -79,6 +109,7 @@ class GuardTest(FolderTest):
         run = self.open_audit()
         self.judge(file_path="src/app.py")
         self.judge(file_path="src/leak.py")
+        self.judge(file_path="src/missing.py")
         self.judge("Grep", pattern="x", path="src/app.py")
         self.assertEqual((run / workspace.READ_LOG).read_text(), "src/app.py\n")
 

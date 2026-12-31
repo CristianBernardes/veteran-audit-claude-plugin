@@ -35,6 +35,13 @@ class CollectTest(FolderTest):
         saved = json.loads((self.run_folder / "findings" / "code.json").read_text())
         self.assertEqual(saved["findings"], [{"title": "x"}])
 
+    def test_one_answer_never_erases_another(self):
+        self.hand_back(self.answer(findings=[{"title": "real"}]))
+        self.hand_back(self.answer(findings=[]))
+        self.hand_back(self.answer(findings=[]))
+        saved = sorted((self.run_folder / "findings").iterdir())
+        self.assertIn({"title": "real"}, [item for path in saved for item in json.loads(path.read_text())["findings"]])
+
     def test_the_verifier_has_its_own_file(self):
         self.hand_back(self.answer(verdicts=[]), "veteran-audit:verifier")
         self.assertTrue((self.run_folder / "verdict.json").is_file())
@@ -47,6 +54,8 @@ class CollectTest(FolderTest):
             self.answer(findings=["text"]),
             self.answer(run="/tmp"),
             self.answer(run=None),
+            self.answer(run="x" * 5000),
+            self.answer(assignment="x" * 5000),
             self.answer(assignment="../../code"),
             self.answer(assignment="missing"),
         ):

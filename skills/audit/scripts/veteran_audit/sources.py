@@ -26,7 +26,7 @@ def load_auditor(text: str, name: str) -> list[RawFinding]:
     findings = read_json(text, name)["findings"]
     if not isinstance(findings, list):
         raise AuditError("invalid_findings", f"{name} must hold a list of findings.")
-    source = f"auditor-{Path(name).stem}"
+    source = f"auditor-{Path(name).stem.split('.')[0]}"
     # An auditor always read the code, so it cannot use `whole_file` to skip the line check.
     ours = {"sources": [source], "whole_file": False, "needs_quote": True}
     return [{**item, **ours} if isinstance(item, dict) else item for item in findings]
@@ -73,7 +73,9 @@ def sarif_finding(result: dict[str, Any], rule: dict[str, Any], tool: str) -> Ra
     return {
         "pillar": "security",
         "severity": sarif_severity(result, rule, default="high" if finds_secrets else "medium"),
-        "file": sarif_path(location.get("artifactLocation", {}).get("uri")),
+        "file": sarif_path(
+            location.get("artifactLocation", {}).get("uri"), is_plain=finds_secrets or "semgrep" in tool
+        ),
         "line": location.get("region", {}).get("startLine"),
         "title": rule_text,
         # The message of a secret scanner may quote the secret.
@@ -97,11 +99,12 @@ def sarif_severity(result: dict[str, Any], rule: dict[str, Any], default: str) -
     return "low"
 
 
-def sarif_path(uri: str | None) -> str | None:
+def sarif_path(uri: str | None, is_plain: bool) -> str | None:
+    """The path in a finding. Gitleaks and Semgrep write it as it is, so `a%41.py` must not become `aA.py`."""
     if not uri:
         return None
     parts = urlsplit(uri)
-    return url2pathname(parts.path) if parts.scheme == "file" else unquote(uri)
+    return url2pathname(parts.path) if parts.scheme == "file" else uri if is_plain else unquote(uri)
 
 
 def sarif_cwe(rule: dict[str, Any]) -> str | None:

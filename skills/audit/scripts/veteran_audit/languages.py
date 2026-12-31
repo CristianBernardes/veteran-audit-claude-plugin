@@ -41,6 +41,8 @@ SHEBANG = re.compile(rb"#!.*?\b(bash|dash|ksh|zsh|sh|python|perl|ruby|node|php|l
 COBOL = re.compile(rb"\b(IDENTIFICATION|ID)\s+DIVISION\b", re.I)
 JCL = re.compile(rb"^//\S+\s+(JOB|EXEC|PROC|DD)\b", re.M)
 FIRST_BYTES = 8192
+# The project chooses its extensions, and a sentence must not reach the session as the name of a language.
+PLAIN_EXTENSION = re.compile(r"[a-z0-9_+#-]{1,12}")
 
 
 def language_without_extension(start: bytes) -> str | None:
@@ -64,4 +66,6 @@ def language_of(relative: str, start: bytes) -> str | None:
     if NOT_CODE_NAMES.match(path.name):
         return None
     # A numeric suffix is a version or a manual page, not a language.
-    return None if extension in NOT_CODE or extension.isdigit() else f"Other (.{extension})"
+    if extension in NOT_CODE or extension.isdigit():
+        return None
+    return f"Other (.{extension})" if PLAIN_EXTENSION.fullmatch(extension) else "Other"

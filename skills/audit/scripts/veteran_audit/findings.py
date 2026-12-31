@@ -99,6 +99,10 @@ def pairs_to_review(findings: list[Finding]) -> list[list[str]]:
     ]
 
 
+def count_by_severity(findings: list[Finding]) -> dict[str, int]:
+    return {severity: sum(item["severity"] == severity for item in findings) for severity in SEVERITIES}
+
+
 def consolidate(project: str | Path, paths: Iterable[str | Path], project_files: set[str]) -> Merged:
     root = existing_folder(project)
     accepted: list[Finding] = []
@@ -111,7 +115,7 @@ def consolidate(project: str | Path, paths: Iterable[str | Path], project_files:
                 rejected.append({"source": Path(path).name, "position": position, "reason": str(rejection)})
     findings = merge(group_packages(accepted))
     return {
-        "totals": {severity: sum(item["severity"] == severity for item in findings) for severity in SEVERITIES},
+        "totals": count_by_severity(findings),
         "findings": findings,
         "possible_duplicates": pairs_to_review(findings),
         "rejected": rejected,

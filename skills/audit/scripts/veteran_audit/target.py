@@ -5,17 +5,20 @@ from __future__ import annotations
 import contextlib
 import os
 import re
+import signal
 import subprocess
-import tempfile
 import time
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from veteran_audit.errors import AuditError
-from veteran_audit.git import clean_environment, current_commit, decode
+from veteran_audit.git import clean_environment, current_commit, decode, program
 
 MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024
 MAX_DOWNLOAD_SECONDS = 300
+MAX_MESSAGE_BYTES = 500
+# An empty file also takes space on the disk, and a small download can hold millions of them.
+BYTES_PER_ENTRY = 512
 PAGE_MARKERS = ("/tree/", "/blob/", "/commit/", "/pull/", "/-/", "/src/branch/", "/src/commit/")
 
 
@@ -56,6 +59,9 @@ def clone_environment(use_my_git: bool) -> dict[str, str]:
             GIT_ALLOW_PROTOCOL="https",
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
+            # Without a home, Git finds no saved password (`.netrc`) to send before the person agrees.
+            HOME=os.devnull,
+            XDG_CONFIG_HOME=os.devnull,
             GIT_ASKPASS="",
             SSH_ASKPASS="",
         )
@@ -64,7 +70,7 @@ def clone_environment(use_my_git: bool) -> dict[str, str]:
 
 def clone_command(url: str, destination: Path) -> list[str]:
     return [
-        "git",
+        program(),
         "-c", "core.hooksPath=" + os.devnull,
         "clone", "--quiet", "--template=", "--depth", "1", "--single-branch", "--no-tags",
         "--no-recurse-submodules",
@@ -75,14 +81,33 @@ def clone_command(url: str, destination: Path) -> list[str]:
 
 
 def folder_size(folder: Path) -> int:
+    """What the folder takes on the disk. A part that cannot be measured counts as over the limit."""
+
+    def ignore_only_what_vanished(error: OSError) -> None:
+        # Git renames and deletes its temporary files while it downloads.
+        if not isinstance(error, FileNotFoundError):
+            raise AuditError("too_large", "The repository has folders too deep to measure.") from None
+
     total = 0
-    for parent, _, names in os.walk(folder):
+    for parent, folders, names in os.walk(folder, onerror=ignore_only_what_vanished):
+        total += BYTES_PER_ENTRY * (len(folders) + len(names))
         for name in names:
             try:
                 total += os.lstat(os.path.join(parent, name)).st_size
-            except FileNotFoundError:
-                continue  # Git renames its temporary files while it downloads.
+            except OSError as error:
+                ignore_only_what_vanished(error)
     return total
+
+
+def stop(process: subprocess.Popen[bytes]) -> None:
+    """Stop Git and the programs that it started, which would go on downloading."""
+    if process.poll() is None:
+        if hasattr(os, "killpg"):
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+        process.wait()
 
 
 def wait_within_limits(process: subprocess.Popen[bytes], folder: Path) -> None:
@@ -98,27 +123,30 @@ def wait_within_limits(process: subprocess.Popen[bytes], folder: Path) -> None:
             raise AuditError("download_timeout", f"The download took over {MAX_DOWNLOAD_SECONDS} seconds.")
 
 
+def last_message(path: Path) -> str:
+    with path.open("rb") as file:
+        file.seek(max(0, path.stat().st_size - MAX_MESSAGE_BYTES))
+        return decode(file.read()).strip()
+
+
 def download(url: str, destination: Path, use_my_git: bool) -> None:
-    with tempfile.TemporaryFile() as messages:
-        try:
-            process = subprocess.Popen(
-                clone_command(url, destination),
-                env=clone_environment(use_my_git),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=messages,
-            )
-        except FileNotFoundError:
-            raise AuditError("git_missing", "Git is not installed or is not on the PATH.") from None
+    # Beside the copy, so that what the server writes here also counts for the limit.
+    log = destination.parent / "download.log"
+    with log.open("wb") as messages:
+        process = subprocess.Popen(
+            clone_command(url, destination),
+            env=clone_environment(use_my_git),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=messages,
+            start_new_session=True,
+        )
         try:
             wait_within_limits(process, destination.parent)
         finally:
-            if process.poll() is None:
-                process.kill()
-                process.wait()
-        if process.returncode != 0:
-            messages.seek(0)
-            raise AuditError("download_failed", decode(messages.read()).strip()[-500:])
+            stop(process)
+    if process.returncode != 0:
+        raise AuditError("download_failed", last_message(log))
 
 
 def fetch(url: str, destination: Path, use_my_git: bool = False) -> str:
@@ -131,6 +159,7 @@ def fetch(url: str, destination: Path, use_my_git: bool = False) -> str:
 
 
 def report_name(url: str) -> str:
-    """A name for the report's folder, such as github.com-owner-project."""
+    """A name for the report's folder, such as github.com__owner__project."""
     parts = urlsplit(url)
-    return f"{parts.hostname}{parts.path.rstrip('/')}".removesuffix(".git").replace("/", "-")
+    # Two underscores, because `owner/my-project` and `owner-my/project` must not share a report.
+    return f"{parts.hostname}{parts.path.rstrip('/')}".removesuffix(".git").replace("/", "__")

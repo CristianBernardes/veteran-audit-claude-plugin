@@ -37,7 +37,7 @@ class AuditFlowTest(FolderTest):
         ]
         doubts = [{"file": "src/app.py", "text": "Is it used?"}]
         (run / "findings" / "code.json").write_text(
-            json.dumps({"findings": found, "pillars": {"dry": "meets"}, "set_aside": doubts})
+            json.dumps({"findings": found, "pillars": {"dry": "meets", "security": "meets"}, "set_aside": doubts})
         )
 
         self.assertEqual(self.step("merge", run, code=2)["error"], "answers_missing")
@@ -54,6 +54,8 @@ class AuditFlowTest(FolderTest):
         finished = self.step("finish", run)
         self.assertEqual([item["title"] for item in finished["findings"]], ["Real"])
         self.assertEqual((finished["refuted"], finished["rejected"]), (1, 1))
+        self.assertEqual(finished["totals"], {"critical": 1, "high": 0, "medium": 0, "low": 0})
+        self.assertEqual((finished["coverage"]["left_out"], finished["coverage"]["too_many_files"]), ({}, False))
         self.assertEqual(finished["pillars"]["security"], "not_assessed")
         self.assertEqual(finished["coverage"]["missing_answers"], ["security"])
         self.assertEqual(finished["coverage"]["files_read"], 1)

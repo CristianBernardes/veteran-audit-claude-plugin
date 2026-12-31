@@ -138,6 +138,44 @@ Rodada numa cópia sem os exemplos, profundidade padrão: 3min05s, US$ 1,77. **R
 
 O resumo do relatório contou 7 achados altos e listou 5: a contagem é escrita pelo modelo. Fica como melhoria.
 
+### O que o `claude-security` achou (31/12/2026)
+
+Duas varreduras, em duas contas, na cópia de antes da correção acima. **Nenhuma terminou:** uma foi interrompida em 5 minutos, com 696 mil tokens; a outra bateu no limite de uso com 27 minutos de trabalho. Os 78 candidatos e 143 dos 155 votos estavam gravados no disco. Foram conferidos no código, sem nova varredura. Por isso ele é opcional, e só roda se a pessoa pedir.
+
+**Reproduzidos com as ferramentas reais, antes de corrigir:**
+
+| Achado | Situação |
+|---|---|
+| O Semgrep chama o Git, e o `.git/config` do projeto executava um programa. A correção anterior não cobria esse caminho | Corrigido: os limites do Git valem para as ferramentas externas |
+| O Trivy contatava o servidor escolhido pelo `pom.xml` do projeto | Corrigido com `--offline-scan`; o OSV-Scanner ganhou `--no-resolve`, e deixa de ver dependências indiretas de quem não tem arquivo de travamento |
+| Um texto de 2.100 letras travava a máscara de segredos por 15 segundos. A varredura tinha descartado como sem perigo | Corrigido: toda repetição tem limite |
+
+**Conferidos por leitura e corrigidos, com teste:**
+
+- No Windows, um `git.exe` dentro do projeto podia ser executado. Agora só valem as pastas do PATH. **Não testado no Windows.**
+- Um auditor podia apagar a resposta de outro, ou dar nota a pilar que não era dele.
+- O verificador podia refutar achado que não recebeu.
+- Se o guarda de leitura falhasse, a leitura passava. Agora é negada.
+- Atalho do projeto entrava na lista de leitura; `.ENV` abria `.env` no macOS.
+- O `core.worktree` do projeto mudava a pasta do relatório.
+- Imagem remota, HTML e comentário agiam dentro do relatório.
+- Download: processos filhos continuavam depois da parada, arquivos vazios não contavam no limite, e o `.netrc` era lido antes do sim da pessoa.
+- O relatório não dizia o que ficou de fora. `latest.py` era tratado como teste.
+- Dois repositórios de nome parecido dividiam o mesmo relatório.
+
+**Não corrigidos, e por quê:**
+
+- `.gitleaksignore` e `.semgrepignore`: as ferramentas não têm opção estável para ignorá-los. O relatório declara os arquivos.
+- Comentário `trivy:ignore` e arquivo de travamento ignorado pelo Git: ainda escondem achados, e o relatório não avisa.
+- Um auditor pode ler o projeto de outra auditoria aberta pela mesma pessoa.
+- `CLAUDE.md` de subpasta: quem carrega é o Claude Code. Está no README.
+
+**Ainda falta:** repetir a prova dos 17 defeitos no Claude Code com esta versão.
+
+### Kaggle (31/12/2026)
+
+Caderno privado com duas placas T4 (30 horas semanais) e internet. Com o telefone verificado, recusou as placas: "Your account is too new to use accelerators". Nenhuma auditoria rodou lá. Fica como opção para quem não tem placa. O mesmo modelo fez 264 tokens por segundo na RTX 5090.
+
 ## Riscos
 
 | Risco | Resposta |

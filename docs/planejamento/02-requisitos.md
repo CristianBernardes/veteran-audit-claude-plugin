@@ -28,7 +28,7 @@ Prioridade: **D** = deve ter na primeira versão, **P** = pode vir depois.
 | RF07 | Mostrar o escopo e o tamanho do trabalho antes de começar, e pedir confirmação | D |
 | RF08 | Avaliar os [pilares](04-pilares.md), cada um com situação e evidências | D |
 | RF09 | Apontar vulnerabilidades com severidade, CWE, cenário de exploração em texto e correção | D |
-| RF10 | Rodar o `claude-security` em paralelo, se instalado e aceito, e juntar os achados | D |
+| RF10 | **Opcional.** Rodar o `claude-security` só quando a pessoa pedir pelo nome, e juntar os achados | P |
 | RF11 | Verificar os achados críticos e altos com um segundo agente, que tenta refutá-los | D |
 | RF12 | Juntar achados repetidos de fontes diferentes em um só, citando as fontes | D |
 | RF13 | Gravar `SCRATCHPAD.md` em pasta não versionada (regra em [Arquitetura](05-arquitetura.md#onde-o-relatório-é-gravado)) | D |

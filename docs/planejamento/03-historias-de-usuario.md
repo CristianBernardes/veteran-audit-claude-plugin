@@ -41,9 +41,10 @@
 ## H6. Usar o parceiro de segurança
 **Como** usuário do `claude-security`, **quero** que os dois trabalhem juntos, **para** ter um relatório só e não pagar duas vezes. *(RF10)*
 
-- **Dado** que ele está instalado e eu aceitei, **então** roda em paralelo com os pilares, e o nosso auditor de segurança não repete a busca.
+- **Dado** que eu não pedi, **então** o plugin não o oferece nem sugere instalar: a auditoria é completa sem ele.
+- **Dado** que ele está instalado e eu pedi, **então** sou avisado de que pode consumir o limite de uso inteiro, e ele roda em paralelo com os pilares, e o nosso auditor de segurança não repete a busca.
 - **Dado** que ele pede a própria confirmação de custo, **então** quem responde sou eu.
-- **Dado** que não está instalado, ou que os *Dynamic workflows* estão desligados, **então** o plugin sugere como resolver e usa o próprio auditor, mais simples.
+- **Dado** que ele parou antes do fim, **então** o relatório declara que a segurança não foi examinada.
 - **Dado** que ele falhou ou parou, **então** o relatório sai com essa lacuna declarada.
 
 ## H7. Controlar o gasto

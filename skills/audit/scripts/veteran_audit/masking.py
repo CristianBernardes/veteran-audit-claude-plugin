@@ -19,14 +19,17 @@ KNOWN_FORMATS = [
 ]
 
 # English, Portuguese and Spanish names, alone or as part of a longer name such as DB_PASSWORD.
+# The start of the longer name is left out and every repetition has a limit, so no text can make the search hang.
 SENSITIVE_NAME = (
-    r"[\w.-]*(?:password|passwd|pwd|senha|contrase(?:n|ñ)a|secret|segredo|token|api[_-]?key"
-    r"|access[_-]?key|private[_-]?key|credential)[\w.-]*"
+    r"(?:password|passwd|pwd|senha|contrase(?:n|ñ)a|secret|segredo|token|api[_-]?key"
+    r"|access[_-]?key|private[_-]?key|credential)[\w.-]{0,64}"
 )
+SPACES = r"\s{0,20}"
 
-URL_PASSWORD = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^\s:/@]*:)[^\s@]+(?=@)", re.IGNORECASE)
+URL_PASSWORD = re.compile(r"(\b[a-z][a-z0-9+.-]{0,20}://[^\s:/@]{0,256}:)[^\s@]{1,512}(?=@)", re.IGNORECASE)
 QUOTED_VALUE = re.compile(
-    rf"""({SENSITIVE_NAME}["']?\]?\s*(?:=>|:=|[:=])\s*)(["'`])(?!\[REDACTED)[^"'`\n]{{4,}}\2""", re.IGNORECASE
+    rf"""({SENSITIVE_NAME}["']?\]?{SPACES}(?:=>|:=|[:=]){SPACES})(["'`])(?!\[REDACTED)[^"'`\n]{{4,}}\2""",
+    re.IGNORECASE,
 )
 # KEY=value as in .env files. Code such as `token = request.token` has spaces and is left alone.
 ENV_VALUE = re.compile(rf"""({SENSITIVE_NAME}=)(?!\[REDACTED)[^\s"'`=<>(){{}}\[\],;]{{6,}}""", re.IGNORECASE)

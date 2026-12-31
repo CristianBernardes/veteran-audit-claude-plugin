@@ -24,6 +24,26 @@ def sarif_result(uri, line=None, **extra):
     return {"ruleId": "rule", "message": {"text": "message"}, "locations": [place], **extra}
 
 
+class PathTest(FolderTest):
+    def test_a_percent_in_a_name_survives(self):
+        self.write("a%41.py", "x\n")
+        path = self.root.parent / "leak.sarif"
+        for tool in ("gitleaks", "Semgrep OSS"):
+            path.write_text(json.dumps(sarif(tool, [sarif_result("a%41.py", 1)])))
+            self.assertEqual(consolidate(self.root, [path], {"a%41.py"})["findings"][0]["file"], "a%41.py")
+
+    def test_a_lone_carriage_return_is_not_a_line(self):
+        self.write("a.py", "one\r\r\r\r\r\rx\ntwo\r\n")
+        path = self.root.parent / "code.json"
+        path.write_text(json.dumps({"findings": [finding(file="a.py", line=2, quote="two")]}))
+        self.assertEqual(consolidate(self.root, [path], {"a.py"})["findings"][0]["line"], 2)
+
+    def test_a_name_too_long_is_only_rejected(self):
+        path = self.root.parent / "code.json"
+        path.write_text(json.dumps({"findings": [finding(file="x" * 5000)]}))
+        self.assertEqual(consolidate(self.root, [path], set())["rejected"][0]["reason"], "file_not_found")
+
+
 class ConsolidateTest(FolderTest):
     def setUp(self):
         super().setUp()

@@ -11,6 +11,7 @@ from typing import Any
 from veteran_audit.contracts import Finding
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.git import find_repository, is_ignored
+from veteran_audit.markdown import inert
 from veteran_audit.masking import mask
 
 REPORT_NAME = "SCRATCHPAD.md"
@@ -27,11 +28,17 @@ def is_real_folder(path: Path, root: Path) -> bool:
 
 
 def is_protected(folder: Path, root: Path, repository: Path | None) -> bool:
-    if not is_real_folder(folder, root):
+    if not is_real_folder(folder, root) or has_a_twin(folder):
         return False
     if repository:
         return is_ignored(repository, folder / REPORT_NAME)
     return ignores_itself(folder)
+
+
+def has_a_twin(folder: Path) -> bool:
+    """On macOS and Windows, `scratchpad.md` is the same file as ours, and Git may version it."""
+    names = {item.name for item in folder.iterdir()} - {REPORT_NAME}
+    return REPORT_NAME.casefold() in {name.casefold() for name in names}
 
 
 def ignores_itself(folder: Path) -> bool:
@@ -120,8 +127,9 @@ def place_of(finding: Finding) -> str:
 
 
 def read_report(path: Path) -> str:
+    """The report as it will be saved, so that the check for forgotten findings sees the final text."""
     try:
-        return path.read_text(encoding="utf-8")
+        return inert(mask(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError) as error:
         raise AuditError("unreadable_report", str(error)) from None
 
@@ -144,7 +152,7 @@ def is_cited(finding: Finding, text: str) -> bool:
 
 
 def save(target: str | Path, report_file: Path, name: str | None = None, create: bool = False) -> dict[str, Any]:
-    report = mask(read_report(report_file))
+    report = read_report(report_file)
     root, repository, folder, exists = choose_folder(target)
     if not exists:
         if not create:
@@ -164,5 +172,12 @@ def save(target: str | Path, report_file: Path, name: str | None = None, create:
     if repository and not is_ignored(repository, path):
         raise AuditError("not_ignored", "Git would version the report, so nothing was saved.")
     existing = read_exactly(path)
-    write_atomically(path, replace_section(existing, report))
-    return {"report": str(path), "updated": bool(existing), "ignored_by_git": bool(repository)}
+    text = replace_section(existing, report)
+    write_atomically(path, text)
+    return {
+        "report": str(path),
+        "updated": bool(existing),
+        # In a project received from someone else, that text may pass for ours.
+        "has_other_text": bool(text.split(START)[0].strip() or text.split(END)[1].strip()),
+        "ignored_by_git": bool(repository),
+    }

@@ -1,6 +1,6 @@
 ## Confirm
 
-Use one AskUserQuestion call. Add this question only if the skill `claude-security:claude-security` is available: run it too, for a deeper security search that spends more tokens and asks its own confirmation. If it is not available, mention once that `/plugin install claude-security@claude-plugins-official` adds it, and go on.
+Use one AskUserQuestion call. The audit is complete without any other plugin. Run `claude-security` too only when the person asks for it by name and the skill `claude-security:claude-security` is available. Tell them first that it can use up a whole usage limit before it finishes, even in a small project.
 
 ## Audit
 
@@ -13,7 +13,7 @@ Run `AUDIT scan "<run>"` in the background, with a timeout of 10 minutes. Then s
 
 The agents' answers are saved by themselves, so do not repeat them. If an agent fails because of a limit or because its model is not available, start it once more with the model `opus`. If it fails again, go on.
 
-When claude-security ran, add `--partner-results "<file>"` with its `.jsonl` to `AUDIT merge`.
+When claude-security ran, add `--partner-results "<file>"` with its `.jsonl` to `AUDIT merge`. If it stopped before the end, go on without it, and declare in the report that security was not examined.
 
 ## Verify
 

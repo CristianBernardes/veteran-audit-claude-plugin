@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from tests.support import FAKE_AWS_KEY, FAKE_GITHUB_TOKEN
@@ -27,6 +28,13 @@ class MaskTest(unittest.TestCase):
     def test_hides_known_token_formats_in_running_text(self):
         for token in (FAKE_GITHUB_TOKEN, FAKE_AWS_KEY):
             self.assertNotIn(token, mask(f"The value {token} is in the code."))
+
+    def test_no_text_makes_it_hang(self):
+        for text in ("pwd" * 20_000, "x" * 60_000, "a.b" * 20_000, "a://:" * 12_000, "token " * 10_000):
+            with self.subTest(text=text[:6]):
+                start = time.monotonic()
+                mask(text)
+                self.assertLess(time.monotonic() - start, 5)
 
     def test_keeps_what_locates_the_problem(self):
         self.assertEqual(mask('DB_PASSWORD="abcdef"'), 'DB_PASSWORD="[REDACTED:value]"')

@@ -24,8 +24,11 @@ def locate(root: Path, name: object) -> str | None:
     """The finding's file as a path relative to the project, or None if it is not a file in it."""
     if not isinstance(name, str) or not name or "\0" in name:
         return None
-    path = (root / name).resolve()
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) and path.is_file() else None
+    try:
+        path = (root / name).resolve()
+        return path.relative_to(root).as_posix() if path.is_relative_to(root) and path.is_file() else None
+    except (OSError, RuntimeError):
+        return None  # Too long for a name, or a link that leads to itself.
 
 
 def validate_fields(finding: object) -> None:
@@ -49,9 +52,15 @@ def validate_place(finding: RawFinding, root: Path, project_files: set[str]) -> 
     if finding.get("whole_file"):
         return file, None  # A vulnerable package, for instance, belongs to the whole lockfile.
     line = finding.get("line")
-    if not has_line(root / file, line):
+    if not isinstance(line, int) or isinstance(line, bool) or not 1 <= line <= len(lines_of(root / file)):
         raise RejectedFindingError("line_not_found")
     return file, line
+
+
+def lines_of(path: Path) -> list[bytes]:
+    """The lines as an agent's tools count them. A lone carriage return does not start a new one."""
+    lines = path.read_bytes().split(b"\n")
+    return lines if lines[-1] else lines[:-1]
 
 
 def comparable(text: str, ascii_only: bool) -> str:
@@ -64,11 +73,10 @@ def line_of_quote(path: Path, line: int, quote: str) -> int | None:
 
     Agents copy code well and count lines badly, so the quote is the proof and the number is a hint.
     """
-    content = path.read_bytes()
-    text = content.decode("utf-8", errors="replace")
+    texts = [item.decode("utf-8", errors="replace") for item in lines_of(path)]
     # Old systems use other encodings, and each tool shows their accents in its own way.
-    ascii_only = "\ufffd" in text
-    lines = [comparable(item.decode("utf-8", errors="replace"), ascii_only) for item in content.splitlines()]
+    ascii_only = any("\ufffd" in text for text in texts)
+    lines = [comparable(text, ascii_only) for text in texts]
     wanted = comparable(next(iter(quote.strip().splitlines()), ""), ascii_only)
     nearby = range(max(1, line - NEARBY_LINES), min(len(lines), line + NEARBY_LINES) + 1)
     matches = [number for number in nearby if wanted and wanted in lines[number - 1]]
@@ -104,9 +112,3 @@ def check(finding: RawFinding, root: Path, project_files: set[str]) -> Finding:
     if isinstance(finding.get("cwe"), str) and re.fullmatch(r"CWE-\d+", finding["cwe"]):
         checked["cwe"] = finding["cwe"]
     return checked
-
-
-def has_line(path: Path, line: object) -> bool:
-    if not isinstance(line, int) or isinstance(line, bool) or line < 1:
-        return False
-    return line <= len(path.read_bytes().splitlines())

@@ -134,7 +134,7 @@ def write_assignment(run: Path, name: str, instructions: str, body: str, adapter
         f"run: {run}\nassignment: {name}\n\n{read_text(INSTRUCTIONS, instructions)}\n\n"
         f"## Deliver\n\n{delivery(run, name, adapter)}\n\n{body}\n"
     )
-    path.write_text(text, encoding="utf-8", errors="replace")
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -172,8 +172,9 @@ def make_plan(run: Path, inventory: Inventory, options: PlanOptions) -> Plan:
     def assign(name: str, covered_groups: list[str], level: str, files: Sequence[ListedFile]) -> None:
         body = reading_list(covered_groups, inventory, files)
         path = write_assignment(run, name, "auditor", body, options.adapter)
+        pillars = [pillar for group in covered_groups for pillar in GROUPS[group]["pillars"]]
         planned.update(source["path"] for source in files)
-        assignment = Assignment(name=name, file=str(path))
+        assignment = Assignment(name=name, file=str(path), pillars=pillars)
         if models:
             assignment["model"] = models[level]
         else:

@@ -11,6 +11,7 @@ from veteran_audit.contracts import Answer, Plan
 from veteran_audit.errors import AuditError
 
 VERIFIER = "verifier"
+REPEATED = ".again-"
 OPTIONAL_LISTS = ("strengths", "set_aside", "same_defect")
 
 
@@ -43,7 +44,7 @@ def read(text: str, required: str) -> tuple[Path, Answer]:
     answer = parse(text, required)
     try:
         run = workspace.find(str(answer.get("run")))
-    except AuditError:
+    except (AuditError, OSError, ValueError):
         raise invalid("`run` must be the exact path from your assignment.") from None
     return run, answer
 
@@ -54,7 +55,7 @@ def read_file(path: Path) -> str:
 
 def path_for(run: Path, name: str) -> Path:
     """Where the answer of an assignment is saved."""
-    if not re.fullmatch(r"[a-z0-9-]+", name) or not (run / "assignments" / f"{name}.md").is_file():
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", name) or not (run / "assignments" / f"{name}.md").is_file():
         raise invalid("`assignment` must be the exact name from your assignment.")
     return run / workspace.VERDICT if name == VERIFIER else run / "findings" / f"{name}.json"
 
@@ -69,9 +70,30 @@ def save(run: Path, name: str, answer: Answer) -> Path:
     return path
 
 
+def add(run: Path, name: str, answer: Answer) -> Path:
+    """Save without replacing: an auditor misled by the project could answer in the name of another one."""
+    path = path_for(run, name)
+    if name == VERIFIER or not path.exists():
+        return save(run, name, answer)
+    if workspace.read_json(path) == answer:
+        return path
+    repeated = len(list(path.parent.glob(f"{name}{REPEATED}*.json"))) + 2
+    path = path.with_name(f"{name}{REPEATED}{repeated}.json")
+    workspace.write_json(path, answer)
+    return path
+
+
 def of_auditors(run: Path) -> list[Answer]:
-    paths = sorted((run / "findings").glob("*.json"))
-    return [parse(read_file(path), required_list(path.stem)) for path in paths]
+    """Every answer, with ratings only for the pillars of its own assignment."""
+    plan: Plan = workspace.read_json(run / workspace.PLAN)
+    pillars = {assignment["name"]: assignment["pillars"] for assignment in plan["assignments"]}
+    given = []
+    for path in sorted((run / "findings").glob("*.json")):
+        answer = parse(read_file(path), required_list(path.stem))
+        own = pillars.get(path.stem.split(REPEATED)[0], [])
+        ratings = {name: rating for name, rating in (answer.get("pillars") or {}).items() if name in own}
+        given.append({**answer, "pillars": ratings})
+    return given
 
 
 def of_verifier(run: Path) -> Answer:

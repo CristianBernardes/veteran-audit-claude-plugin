@@ -20,8 +20,18 @@ class DraftTest(unittest.TestCase):
             "excluded_by_the_project": [".gitleaksignore"],
             "scanners": [{"name": "trivy", "status": "not_installed"}],
             "missing_answers": [],
+            "left_out": {"too_large": 2},
+            "too_many_files": True,
         }
-        result = {"commit": "abc", "findings": list(findings), "refuted": 0, "rejected": 0, "pillars": {"dry": "fails"}}
+        totals = {"critical": 0, "high": len(findings), "medium": 0, "low": 0}
+        result = {
+            "commit": "abc",
+            "totals": totals,
+            "findings": list(findings),
+            "refuted": 0,
+            "rejected": 0,
+            "pillars": {"dry": "fails"},
+        }
         return draft.build({**result, "strengths": [], "set_aside": [], "coverage": coverage, **changes}, "/shop")
 
     def test_the_worst_comes_first_and_doubt_is_declared(self):
@@ -38,6 +48,13 @@ class DraftTest(unittest.TestCase):
         self.assertIn("read: not recorded", text)
         self.assertIn("what to ignore: .gitleaksignore", text)
         self.assertIn("trivy (not installed)", text)
+
+    def test_declares_what_was_left_out(self):
+        self.assertIn("other reasons: 2 too large", self.build())
+        self.assertIn("more files than the limit", self.build())
+
+    def test_a_title_cannot_open_a_section(self):
+        self.assertNotIn("\n## Fake", self.build(finding(title="x\n## Fake")))
 
     def test_repeated_remarks_appear_once(self):
         remark = {"text": "Clear names", "file": "a.py"}

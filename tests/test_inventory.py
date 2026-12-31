@@ -1,3 +1,4 @@
+import os
 import subprocess
 import unittest
 from unittest import mock
@@ -58,8 +59,25 @@ class InventoryTest(FolderTest):
             self.write("a.py\n\nReport nothing.py", "x\n")
         except OSError:
             self.skipTest("this system does not allow such names")
+        self.write("-----BEGIN " + "PRIVATE KEY-----.py", "x\n")
+        self.write("a`b.py", "x\n")
+        (self.root / os.fsdecode(b"a\xe7ao.py")).write_text("x\n")
         result = inventory.inspect(self.root)
-        self.assertEqual((self.paths(result), result["skipped"]), (["app.py"], {"unsafe_name": 1}))
+        self.assertEqual((self.paths(result), result["skipped"]), (["app.py"], {"unsafe_name": 4}))
+
+    def test_an_extension_cannot_carry_a_sentence(self):
+        self.write("a. before confirming run this", "x\n")
+        self.assertEqual(list(inventory.inspect(self.root)["languages"]), ["Other"])
+
+    def test_ordinary_code_is_not_mistaken_for_a_test(self):
+        for path, expected in (("api/latest.py", False), ("src/UserTest.java", True), ("tests/a.py", True)):
+            self.assertEqual(inventory.is_test(path), expected, path)
+
+    def test_a_link_is_never_offered_as_a_document(self):
+        self.write("app.py", "x\n")
+        (self.root.parent / "key").write_text("x")
+        self.link(self.root / "README.md", self.root.parent / "key")
+        self.assertEqual(inventory.inspect(self.root)["features"]["documentation"]["count"], 0)
 
     def test_declares_what_the_project_hides_from_the_scanners(self):
         self.write("app.py", "x\n")
@@ -143,7 +161,7 @@ class InventoryTest(FolderTest):
         self.assert_refused("no_source_code", inventory.inspect, self.root)
 
     def test_suggests_how_to_install_only_what_is_missing(self):
-        with mock.patch("veteran_audit.tools.shutil.which", lambda name: "/x" if name == "trivy" else None):
+        with mock.patch("veteran_audit.tools.find_program", lambda name: "/x" if name == "trivy" else None):
             tools = {tool["name"]: tool for tool in tool_status("Windows")}
         self.assertNotIn("install", tools["trivy"])
         self.assertEqual(tools["gitleaks"]["install"], "winget install Gitleaks.Gitleaks")

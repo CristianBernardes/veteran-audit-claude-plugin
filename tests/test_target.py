@@ -1,6 +1,8 @@
+import errno
 import os
 import subprocess
 import sys
+import time
 import unittest
 from unittest import mock
 
@@ -43,8 +45,12 @@ class ValidateUrlTest(FolderTest):
 
 class ReportNameTest(FolderTest):
     def test_names_the_folder_after_the_repository(self):
-        self.assertEqual(target.report_name("https://github.com/owner/project.git"), "github.com-owner-project")
-        self.assertEqual(target.report_name("https://github.com/owner/project.git/"), "github.com-owner-project")
+        self.assertEqual(target.report_name("https://github.com/owner/project.git"), "github.com__owner__project")
+        self.assertEqual(target.report_name("https://github.com/owner/project.git/"), "github.com__owner__project")
+
+    def test_two_projects_never_share_a_report(self):
+        names = {target.report_name(f"https://a.com/{path}") for path in ("acme/web-api", "acme-web/api")}
+        self.assertEqual(len(names), 2)
 
 
 class DownloadTest(FolderTest):
@@ -92,6 +98,29 @@ class DownloadTest(FolderTest):
         self.write("large.txt", "x" * 5000)
         with mock.patch.object(target, "MAX_DOWNLOAD_BYTES", 1000):
             self.assert_refused("too_large", target.wait_within_limits, mock.Mock(returncode=None), self.root)
+
+    def test_empty_files_and_folders_too_deep_also_count(self):
+        for number in range(5):
+            self.write(f"{number}.txt", "")
+        self.assertGreaterEqual(target.folder_size(self.root), 5 * target.BYTES_PER_ENTRY)
+        too_deep = OSError(errno.ENAMETOOLONG, "too long")
+        with mock.patch.object(target.os, "lstat", side_effect=too_deep):
+            self.assert_refused("too_large", target.folder_size, self.root)
+
+    @unittest.skipUnless(hasattr(os, "killpg"), "needs groups of processes")
+    def test_a_stopped_download_leaves_no_child_working(self):
+        proof = self.root / "alive"
+        child = f"import time; time.sleep(1); open({str(proof)!r}, 'w')"
+        parent = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {child!r}]); time.sleep(60)"
+        process = subprocess.Popen([sys.executable, "-c", parent], start_new_session=True)
+        time.sleep(0.5)
+        target.stop(process)
+        time.sleep(1.2)
+        self.assertFalse(proof.exists())
+
+    def test_the_first_attempt_finds_no_saved_password(self):
+        self.assertEqual(target.clone_environment(False)["HOME"], os.devnull)
+        self.assertNotEqual(target.clone_environment(True).get("HOME"), os.devnull)
 
     def test_a_download_over_the_time_limit_is_stopped(self):
         sleeping = [sys.executable, "-c", "import time; time.sleep(60)"]

@@ -23,7 +23,7 @@ def save_answer(text: str, agent: str) -> str:
     required = answers.required_list(answers.VERIFIER if agent == VERIFIER else "")
     run, answer = answers.read(text, required)
     name = answers.VERIFIER if agent == VERIFIER else str(answer.get("assignment"))
-    path = answers.save(run, name, answer)
+    path = answers.add(run, name, answer)
     return f"Saved {len(answer[required])} items to {path.name}."
 
 

@@ -7,11 +7,13 @@ import subprocess
 from pathlib import Path
 
 from veteran_audit.errors import AuditError
+from veteran_audit.programs import find_program
 
-NO_PROGRAMS = ["-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false"]
+SAFE_SETTINGS = {"core.hooksPath": os.devnull, "core.fsmonitor": "false"}
 # Git downloads what is missing from a partial copy, with a program that the repository's own settings can choose.
 NO_DOWNLOADS = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
 TIMEOUT_SECONDS = 60
+MAX_MESSAGE = 300
 
 
 def clean_environment() -> dict[str, str]:
@@ -21,8 +23,27 @@ def clean_environment() -> dict[str, str]:
     return environment
 
 
+def program() -> str:
+    path = find_program("git")
+    if path is None:
+        raise AuditError("git_missing", "Git is not installed or is not on the PATH.")
+    return path
+
+
+def settings_as_arguments() -> list[str]:
+    return [part for name, value in SAFE_SETTINGS.items() for part in ("-c", f"{name}={value}")]
+
+
+def environment_for_scanners() -> dict[str, str]:
+    """The same limits for a scanner that calls Git by itself. Git reads them since version 2.31."""
+    environment = {**clean_environment(), **NO_DOWNLOADS, "GIT_CONFIG_COUNT": str(len(SAFE_SETTINGS))}
+    for number, (name, value) in enumerate(SAFE_SETTINGS.items()):
+        environment.update({f"GIT_CONFIG_KEY_{number}": name, f"GIT_CONFIG_VALUE_{number}": value})
+    return environment
+
+
 def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
-    command = ["git", "--no-pager", *NO_PROGRAMS, "-C", str(folder), *arguments]
+    command = [program(), "--no-pager", *settings_as_arguments(), "-C", str(folder), *arguments]
     try:
         return subprocess.run(
             command,
@@ -31,8 +52,6 @@ def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]
             capture_output=True,
             timeout=TIMEOUT_SECONDS,
         )
-    except FileNotFoundError:
-        raise AuditError("git_missing", "Git is not installed or is not on the PATH.") from None
     except subprocess.TimeoutExpired:
         raise AuditError("git_timeout", f"git {arguments[0]} took too long.") from None
 
@@ -40,12 +59,17 @@ def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]
 def output_of(folder: Path, *arguments: str) -> str:
     result = run_git(folder, *arguments)
     if result.returncode != 0:
-        raise AuditError("git_failed", decode(result.stderr).strip() or f"git {arguments[0]} failed.")
+        raise AuditError("git_failed", message_of(result) or f"git {arguments[0]} failed.")
     return decode(result.stdout)
 
 
 def decode(data: bytes) -> str:
     return data.decode("utf-8", errors="surrogateescape")
+
+
+def message_of(result: subprocess.CompletedProcess[bytes]) -> str:
+    """Git's explanation, cut short because the audited repository can write part of it."""
+    return decode(result.stderr).strip()[:MAX_MESSAGE]
 
 
 def find_repository(folder: Path) -> Path | None:
@@ -56,8 +80,12 @@ def find_repository(folder: Path) -> Path | None:
     """
     result = run_git(folder, "rev-parse", "--show-toplevel")
     if result.returncode == 0:
-        return Path(decode(result.stdout).rstrip("\r\n"))
-    message = decode(result.stderr).strip()
+        root = Path(decode(result.stdout).rstrip("\r\n"))
+        # The repository's own settings can name another folder, and the report would be saved there.
+        if not folder.resolve().is_relative_to(root.resolve()):
+            raise AuditError("git_refused", "The repository's settings point to a folder outside it.")
+        return root
+    message = message_of(result)
     if "not a git repository" in message:
         return None
     raise AuditError("git_refused", message or "Git could not open the repository.")
@@ -74,4 +102,4 @@ def is_ignored(repository: Path, path: Path) -> bool:
     result = run_git(repository, "check-ignore", "--quiet", "--", str(path))
     if result.returncode in (0, 1):
         return result.returncode == 0
-    raise AuditError("git_failed", decode(result.stderr).strip())
+    raise AuditError("git_failed", message_of(result))

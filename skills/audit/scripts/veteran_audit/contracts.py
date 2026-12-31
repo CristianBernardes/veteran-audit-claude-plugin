@@ -104,6 +104,8 @@ class Coverage(TypedDict, total=False):
     scanners: list[ScannerResult]
     reading_limits: str
     excluded_by_the_project: list[str]
+    left_out: dict[str, int]
+    too_many_files: bool
     missing_answers: list[str]
 
 
@@ -112,6 +114,7 @@ class Assignment(TypedDict, total=False):
     model: str
     level: str
     file: str
+    pillars: list[str]
 
 
 class Plan(TypedDict):
@@ -121,6 +124,7 @@ class Plan(TypedDict):
 
 class Result(TypedDict):
     commit: str | None
+    totals: dict[str, int]
     findings: list[Finding]
     refuted: int
     rejected: int

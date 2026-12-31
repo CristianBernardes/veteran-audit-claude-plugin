@@ -28,21 +28,36 @@ def to_verify(findings: list[Finding], pairs: list[list[str]], secret_files: Col
     ]
 
 
-def apply(findings: list[Finding], answer: Answer) -> tuple[list[Finding], list[Finding]]:
-    """Return the findings that remain and the refuted ones. Unknown ids are ignored."""
+def pairs_among(findings: list[Finding], pairs: list[list[str]]) -> list[list[str]]:
+    """The possible repetitions whose two findings the verifier receives."""
+    reviewed = {item["id"] for item in findings}
+    return [pair for pair in pairs if reviewed.issuperset(pair)]
+
+
+def apply(
+    findings: list[Finding], answer: Answer, asked: list[Finding], pairs: list[list[str]]
+) -> tuple[list[Finding], list[Finding]]:
+    """Return the findings that remain and the refuted ones.
+
+    The verifier decides only about what it was `asked`: a text in the project could steer it to refute the rest.
+    """
     by_id = {item["id"]: item.copy() for item in findings}
+    may_judge = {item["id"] for item in asked}
     for verdict in answer.get("verdicts", []):
-        item = by_id.get(str(verdict.get("id")))
-        if item is None or verdict.get("verdict") not in VERDICTS:
+        identifier, opinion = verdict.get("id"), verdict.get("verdict")
+        item = by_id.get(identifier) if isinstance(identifier, str) and identifier in may_judge else None
+        if item is None or not isinstance(opinion, str) or opinion not in VERDICTS:
             continue
-        item["verdict"] = verdict["verdict"]
+        item["verdict"] = opinion
         item["verdict_reason"] = mask(str(verdict.get("reason", "")))
         if verdict.get("severity") in SEVERITIES:
             item["severity"] = limited(verdict["severity"], item["pillar"])
     refuted = [item for item in by_id.values() if item.get("verdict") == "refuted"]
     remaining = {item["id"]: item for item in by_id.values() if item.get("verdict") != "refuted"}
-    for pair in filter(None, answer.get("same_defect") or []):
-        merge_pair(remaining, pair)
+    said_to_repeat = [set(pair) for pair in answer.get("same_defect") or [] if is_list_of_names(pair)]
+    for pair in pairs:
+        if set(pair) in said_to_repeat and remaining.keys() >= set(pair):
+            merge_pair(remaining, pair)
     for item in remaining.values():
         if item["severity"] in SERIOUS and item["line"] is not None:
             item.setdefault("verdict", "not_verified")
@@ -50,13 +65,11 @@ def apply(findings: list[Finding], answer: Answer) -> tuple[list[Finding], list[
     return ordered, refuted
 
 
-def merge_pair(findings: dict[str, Finding], pair: object) -> None:
-    if not isinstance(pair, list):
-        return
-    known = [findings[item] for item in pair if isinstance(item, str) and item in findings]
-    if len(known) != len(pair) or known[0] is known[-1]:
-        return
-    kept, repeated = sorted((known[0], known[-1]), key=rank)
-    if kept["file"] == repeated["file"]:
-        join(kept, repeated)
-        del findings[repeated["id"]]
+def is_list_of_names(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def merge_pair(findings: dict[str, Finding], pair: list[str]) -> None:
+    kept, repeated = sorted((findings[name] for name in pair), key=rank)
+    join(kept, repeated)
+    del findings[repeated["id"]]

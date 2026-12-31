@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import shutil
 from typing import Any
+
+from veteran_audit.programs import find_program
 
 TOOLS = {
     "gitleaks": {
@@ -40,7 +41,7 @@ def tool_status(system: str) -> list[dict[str, Any]]:
         entry: dict[str, Any] = {
             "name": name,
             "purpose": details["purpose"],
-            "installed": shutil.which(name) is not None,
+            "installed": find_program(name) is not None,
         }
         if not entry["installed"]:
             entry["install"] = details.get(system)
