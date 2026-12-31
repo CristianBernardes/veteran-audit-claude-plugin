@@ -64,7 +64,7 @@ Uma rodada de cada, no Linux com o Claude Code, profundidade `standard`, em 31/1
 
 | Projeto | Resultado | Tempo | Custo |
 |---|---|---|---|
-| [`flawed-shop`](samples/flawed-shop), 17 defeitos plantados | 17 encontrados | 2min40s | US$ 0,85 |
+| [`flawed-shop`](samples/flawed-shop), 17 defeitos plantados | 17 encontrados | 2min25s | US$ 0,81 |
 | [`old-payroll`](samples/old-payroll), COBOL e JCL, 11 defeitos plantados | 11 encontrados, e mais 2 que não tínhamos visto | 2min12s | US$ 0,68 |
 | [`sound-ledger`](samples/sound-ledger), bem escrito | Nenhum alarme falso grave, e um defeito real, já corrigido | 1min19s | US$ 0,41 |
 

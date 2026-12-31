@@ -64,7 +64,7 @@ One run each, on Linux with Claude Code, `standard` depth, on 2026-12-31. The co
 
 | Project | Result | Time | Cost |
 |---|---|---|---|
-| [`flawed-shop`](samples/flawed-shop), 17 planted defects | 17 found | 2min40s | US$ 0.85 |
+| [`flawed-shop`](samples/flawed-shop), 17 planted defects | 17 found | 2min25s | US$ 0.81 |
 | [`old-payroll`](samples/old-payroll), COBOL and JCL, 11 planted defects | 11 found, plus 2 we had not noticed | 2min12s | US$ 0.68 |
 | [`sound-ledger`](samples/sound-ledger), carefully written | No serious false alarm, and one real defect, now fixed | 1min19s | US$ 0.41 |
 

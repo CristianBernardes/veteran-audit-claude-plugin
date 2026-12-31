@@ -64,7 +64,7 @@ Una ejecución de cada uno, en Linux con Claude Code, profundidad `standard`, el
 
 | Proyecto | Resultado | Tiempo | Costo |
 |---|---|---|---|
-| [`flawed-shop`](samples/flawed-shop), 17 defectos plantados | 17 encontrados | 2min40s | US$ 0,85 |
+| [`flawed-shop`](samples/flawed-shop), 17 defectos plantados | 17 encontrados | 2min25s | US$ 0,81 |
 | [`old-payroll`](samples/old-payroll), COBOL y JCL, 11 defectos plantados | 11 encontrados, y 2 más que no habíamos visto | 2min12s | US$ 0,68 |
 | [`sound-ledger`](samples/sound-ledger), bien escrito | Ninguna falsa alarma grave, y un defecto real, ya corregido | 1min19s | US$ 0,41 |
 

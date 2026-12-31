@@ -64,6 +64,7 @@ Mesmas condições da fase 3, uma rodada de cada.
 | Claude Code com o plugin, `old-payroll` (COBOL e JCL) | 11 de 11, e mais dois que não sabíamos | 2min12s | US$ 0,68 |
 | Só a pasta da skill, adaptador `any`, sem plugin, hooks nem agentes | 17 de 17 | 2min13s | US$ 0,53 |
 | Claude Code com o plugin, `flawed-shop`, versão final da fase | 17 de 17 | 2min40s | US$ 0,85 |
+| Claude Code com o plugin, `flawed-shop`, depois da varredura de segurança (`55d3109`) | 17 de 17 | 2min25s | US$ 0,81 |
 
 ### Modelo local (31/12/2026)
 
@@ -172,7 +173,9 @@ Duas varreduras, em duas contas, na cópia de antes da correção acima. **Nenhu
 - Um auditor pode ler o projeto de outra auditoria aberta pela mesma pessoa.
 - `CLAUDE.md` de subpasta: quem carrega é o Claude Code. Está no README.
 
-**Ainda falta:** repetir a prova dos 17 defeitos no Claude Code com esta versão.
+**Conferido depois das correções:** os 17 defeitos no Claude Code, e a instalação a partir da pasta local, num perfil vazio: validação sem avisos e cópia instalada igual ao projeto. A instalação pelo GitHub só pode ser testada depois de publicar.
+
+**A melhorar:** nessa prova, a falta de `USER` no Dockerfile apareceu em três achados, um de cada fonte. O relatório avisa em um deles que é o mesmo defeito, mas a contagem fica maior do que deveria (RF12).
 
 ### Kaggle (31/12/2026)
 
