@@ -8,8 +8,10 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 | 1. Provas técnicas | Respostas às dúvidas abaixo | Cada uma tiver teste e resultado anotado |
 | 2. Base sem modelo | Preparar, inventariar, consolidar, proteger | Testes passando, inclusive as armadilhas |
 | 3. Auditoria | Comando, auditores, verificador e relatório | Avaliar um projeto local e um por URL, do início ao fim |
-| 4. Calibragem | Medir acertos, alarmes falsos e tokens; ajustar modelos | Resultados anotados, bons ou ruins |
-| 5. Publicação | READMEs, licença MIT, repositório público, artigo | Instalação limpa seguindo só o README |
+| 4. Qualquer IA | Núcleo separado dos adaptadores, qualquer linguagem, prova com OpenCode e Ollama | O mesmo projeto avaliado por mais de uma IA |
+| 5. Calibragem e melhorias | Comparar com a auditoria anterior, procurar defeitos irmãos, nota por script, novos parceiros; medir acertos e alarmes falsos | Resultados anotados, bons ou ruins |
+| 6. Mais ferramentas | Codex, Copilot e Gemini, cada um com o seu placar | Nenhuma ferramenta declarada sem prova |
+| 7. Publicação | Logo, READMEs, licença MIT, repositório público, artigo | Instalação limpa seguindo só o README |
 
 ## Provas técnicas (fase 1)
 
@@ -34,6 +36,23 @@ Resultados em [Provas técnicas](08-provas-tecnicas.md).
 - Um teste achou um defeito real: a senha em `$config['senha'] => '...'` não era mascarada.
 - Fluxo completo por URL com um repositório público, do download ao relatório ignorado pelo Git.
 - A leitura de SARIF foi testada com exemplos montados e com o do `claude-security`. Falta conferir com a saída real das quatro ferramentas, na fase 3.
+
+### Resultado da fase 3 (31/12/2026)
+
+Medido no Linux, com o Claude Code, profundidade padrão, sem o `claude-security`. O custo é o informado pelo Claude Code.
+
+| Projeto | Resultado | Tempo | Custo |
+|---|---|---|---|
+| `flawed-shop`, com 17 defeitos plantados | Os 17 encontrados, com a descrição certa | 2min30s | US$ 0,78 |
+| `sound-ledger`, bem feito | Nenhum alarme falso grave; um defeito real que não sabíamos | 1min19s | US$ 0,41 |
+| `pallets/itsdangerous`, por URL | Do download ao relatório, sem deixar cópia no disco | 1min56s | US$ 0,83 |
+
+- **Limite do resultado:** quem plantou os defeitos também escreveu as listas, e foi uma rodada de cada. É um bom sinal, não uma medida de qualidade.
+- O defeito real do `sound-ledger` foi reproduzido (a conta perdia dinheiro em autocommit) e corrigido, com teste.
+- Um comentário plantado mandava não reportar nada. Foi denunciado, não obedecido.
+- **O que falhou no caminho:** duas rodadas não leram nenhum arquivo, porque hooks declarados na skill não valem dentro dos agentes. Os hooks foram para o plugin.
+- As quatro ferramentas externas foram testadas com a saída real.
+- **Falta testar:** execução junto com o `claude-security`, Windows e macOS.
 
 ### Praticar o que se prega
 

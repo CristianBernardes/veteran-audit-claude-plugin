@@ -74,12 +74,15 @@ O critério é o custo do erro: tarefa mecânica vai para script, leitura em vol
 
 O código e os nomes dos campos ficam em inglês, porque o projeto é internacional. O texto segue o idioma da conversa. A fonte é acrescentada pelo script.
 
+O auditor também envia `quote`, a cópia exata da linha. O script procura o trecho no arquivo: se não existir perto da linha informada, o achado é recusado; se estiver em linha próxima, o número é corrigido. O texto dos achados é escrito em inglês e traduzido só no relatório.
+
 ### Como os repetidos são juntados
 
 | Situação | O que o script faz |
 |---|---|
 | Mesma fraqueza (CWE), fontes diferentes, até 3 linhas de distância | Junta e cita as fontes |
 | Mesma linha e mesmo título | Junta |
+| Vários avisos do mesmo pacote | Viram um achado, porque uma atualização resolve todos |
 | Mesma linha, defeitos diferentes | Mantém os dois e marca o par para o verificador ler o código |
 
 A terceira regra existe porque uma linha pode ter dois defeitos de verdade: na prova técnica, a mesma chamada tinha injeção de comando **e** falta de limite de tempo.
@@ -107,15 +110,42 @@ As ferramentas externas são lidas pelo formato SARIF, que todas exportam. Do `c
 
 **`SCRATCHPAD.md` já existente:** a parte do plugin fica entre marcadores próprios, e só ela é atualizada.
 
-## Estrutura prevista
+## Núcleo e adaptadores
+
+O Veteran Audit serve para qualquer IA que leia arquivos e rode comandos. O que é comum fica no núcleo; o que muda de uma ferramenta para outra fica no adaptador.
+
+| Assunto | Núcleo | `claude-code` | `any` |
+|---|---|---|---|
+| Modelo de cada auditor | Pede um nível: leve, médio, forte ou o mais forte | Haiku, Sonnet, Opus e Fable | A ferramenta escolhe, se puder |
+| Auditores | Um arquivo de tarefa com tudo o que é preciso | Agentes do plugin, em paralelo | Subagentes ou a própria sessão, um por vez |
+| Entrega da resposta | Mesmo JSON, mesma conferência | O hook salva sozinho | O agente grava o arquivo e chama `check` |
+| Ler só o projeto | Pedido nas instruções | Imposto por hook | Só pedido, e o relatório avisa |
+| `claude-security` | Não conhece | Oferecido | Não existe |
+
+A pasta `skills/audit/` segue o padrão aberto Agent Skills e funciona sozinha quando copiada.
+
+Para modelo local ou com pouco contexto, `--small` divide a mesma quantidade de código em tarefas menores.
+
+## Qualquer linguagem
+
+O inventário reconhece código por exclusão: todo texto que não é documento, dado, configuração ou chave conta como código. Assim entram as linguagens antigas, as novas e as que ainda não existem. Arquivos sem extensão, comuns em mainframe, são reconhecidos pelo conteúdo. Projetos com linguagens antigas recebem uma lista extra (`checklists/legacy.md`).
+
+As ferramentas externas não cobrem todas as linguagens. Onde não cobrem, a avaliação depende só da leitura.
+
+## Estrutura
 
 ```text
-.claude-plugin/   manifesto e marketplace
-skills/audit/     o comando e o roteiro
-agents/           auditores e verificador, só com leitura
-scripts/          prepare, inventory, consolidate e protect; o que eles dividem fica em common/
-tests/            testes dos scripts e projetos com defeitos plantados
-README.md, README.pt-BR.md, README.es.md
+.claude-plugin/     manifesto do Claude Code
+agents/, hooks/     adaptador do Claude Code
+skills/audit/       o núcleo, que funciona sozinho
+  SKILL.md          o roteiro
+  adapters/         como cada ferramenta pergunta, inicia auditores e entrega respostas
+  instructions/     o que o auditor e o verificador devem fazer
+  checklists/       o que procurar em cada grupo de pilares
+  scripts/          audit.py (etapas), guard.py e collect.py (hooks), veteran_audit/ (biblioteca)
+  settings/         configuração das ferramentas externas
+samples/            projetos com defeitos plantados e um bem feito
+tests/              testes dos scripts
 ```
 
 Um comando só, com argumentos, em vez de um comando por pilar.

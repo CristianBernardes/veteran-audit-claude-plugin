@@ -2,7 +2,7 @@
 
 > "Não temas, porque eu sou contigo." (Isaías 41:10)
 
-**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 e 2 concluídas.
+**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 a 3 concluídas; a 4 está em andamento.
 **Data:** 31/12/2026.
 
 Leia nesta ordem:
@@ -15,5 +15,6 @@ Leia nesta ordem:
 6. [Segurança e ética](06-seguranca-e-etica.md): ameaças ao próprio plugin e limites
 7. [Plano de entrega](07-plano-de-entrega.md): fases, testes, riscos e decisões
 8. [Provas técnicas](08-provas-tecnicas.md): o que foi testado antes de construir
+9. [De quem aprendemos](09-referencias.md): os projetos que nos inspiraram
 
 A linguagem dos scripts só aparece no plano de entrega, de propósito: primeiro o problema, depois a ferramenta.
