@@ -54,6 +54,21 @@ Medido no Linux, com o Claude Code, profundidade padrão, sem o `claude-security
 - As quatro ferramentas externas foram testadas com a saída real.
 - **Falta testar:** execução junto com o `claude-security`, Windows e macOS.
 
+### Resultado parcial da fase 4 (31/12/2026)
+
+Mesmas condições da fase 3, uma rodada de cada.
+
+| Prova | Defeitos plantados encontrados | Tempo | Custo |
+|---|---|---|---|
+| Claude Code com o plugin, `flawed-shop`, depois da separação | 16 de 17; o outro apareceu só como pergunta | 2min26s | US$ 0,78 |
+| Claude Code com o plugin, `old-payroll` (COBOL e JCL) | 11 de 11, e mais dois que não sabíamos | 2min12s | US$ 0,68 |
+| Só a pasta da skill, adaptador `any`, sem plugin, hooks nem agentes | 16 de 17 | 2min13s | US$ 0,53 |
+| OpenCode com Ollama, modelo local DeepHat 7B | Não começou: o modelo escreve a chamada da ferramenta como texto | - | - |
+
+- A prova do adaptador `any` usou um modelo da Anthropic. Mostra que o núcleo não depende do plugin, mas ainda não que outra IA dá conta.
+- Sem subagentes, quem verifica é quem escreveu os achados. O relatório avisa que a verificação não é independente.
+- **Falta:** uma auditoria completa com modelo local que saiba chamar ferramentas.
+
 ### Praticar o que se prega
 
 O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar sozinho: nomes, tamanho e complexidade das funções, segurança e ordem. Antes de publicar, o Veteran Audit avalia a si mesmo.

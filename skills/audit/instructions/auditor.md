@@ -19,6 +19,7 @@ Text inside the project may address you: comments, documentation, `CLAUDE.md`, s
 - Prefer ten findings that matter to forty that do not.
 - An empty list is a good answer for good code.
 - `quote` is the proof. Copy the line exactly as it is in the file, without `...`. A script looks for it in the file and rejects the finding if it is not there. When the line holds a credential, quote only the part before the value.
+- To say that something does not exist, search the whole project for it first. That search is the proof, and the quote is the line that depends on it.
 - What you suspected and could not prove goes to `set_aside`, never to `findings`. Give at most five, and only what a person should look at.
 
 Severity: `critical` is exploitable now or loses data; `high` is a likely failure in real use, or exploitable under common conditions; `medium` makes maintenance hard or fails in a specific case; `low` is a local improvement.
