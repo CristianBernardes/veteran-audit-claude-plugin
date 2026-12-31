@@ -9,11 +9,12 @@
 - **Dado** uma pasta vazia ou sem código, **então** sou avisado e a avaliação não começa.
 
 ## H2. Avaliar pela URL
-**Como** quem vai adotar uma biblioteca, **quero** informar a URL, **para** avaliá-la sem baixar nada à mão. *(RF02, RNF01)*
+**Como** quem vai adotar uma biblioteca, **quero** informar a URL, **para** avaliá-la sem baixar nada à mão. *(RF02, RF03, RNF01)*
 
 - **Dado** uma URL HTTPS pública, **então** o projeto é baixado para uma pasta temporária, sem submódulos e sem executar nada dele.
 - **Dado** um repositório privado, **então** o Git usa a credencial que já tenho; o plugin nunca pede token nem senha.
 - **Dado** uma URL inválida, com credencial embutida ou de outro protocolo, **então** ela é recusada com o motivo.
+- **Dado** o link de uma página do repositório (depois da primeira versão), **então** a branch indicada nele é usada.
 - **Ao terminar**, a cópia temporária é apagada, inclusive se houver falha.
 
 ## H3. Não vazar o relatório
