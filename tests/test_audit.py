@@ -23,7 +23,7 @@ class AuditFlowTest(FolderTest):
         self.commit_all()
         started = self.step("start", self.root, "--plugin", AUDIT.parents[3])
         run = Path(started["run"])
-        self.addCleanup(lambda: run.exists() and self.step("close", run))
+        self.addCleanup(lambda: run.exists() and self.step("close", run, "--discard"))
         self.assertTrue(started["report"]["needs_consent"])
         self.assertNotIn("sources", started)
 
@@ -61,8 +61,15 @@ class AuditFlowTest(FolderTest):
         self.assertEqual(self.step("save", run, "--create", code=2)["error"], "step_missing")
         self.assertEqual(finished["set_aside"], doubts)
 
-        Path(finished["write_report_to"]).write_text("# Report")
+        draft = Path(finished["write_report_to"])
+        draft.write_text("# Report")
+        incomplete = self.step("save", run, "--create", code=2)
+        self.assertEqual(incomplete["error"], "report_incomplete")
+        self.assertIn("(Real)", incomplete["message"])
+        real = finished["findings"][0]
+        draft.write_text(f"# Report\nReal: `{real['file']}:{real['line']}`")
         self.assertEqual(self.step("save", run, code=2)["error"], "needs_consent")
+        self.assertEqual(self.step("close", run, code=2)["error"], "report_not_saved")
         self.step("save", run, "--create")
         self.assertIn("# Report", (self.root / ".docs/SCRATCHPAD.md").read_text())
         self.assertEqual(self.git("status", "--porcelain"), "")
@@ -94,6 +101,7 @@ class AuditFlowTest(FolderTest):
         self.assertIn("saved", self.step("check", run, "verifier"))
         coverage = self.step("finish", run)["coverage"]
         self.assertIsNone(coverage["files_read"])
+        self.step("close", run, "--discard")
         self.assertEqual(coverage["reading_limits"], "only_requested")
 
     def test_a_failed_start_leaves_no_folder_behind(self):

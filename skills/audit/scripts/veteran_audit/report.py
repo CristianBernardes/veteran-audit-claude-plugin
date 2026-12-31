@@ -108,6 +108,33 @@ def write_atomically(path, text):
         raise
 
 
+def place_of(finding):
+    if finding["line"]:
+        return f"{finding['file']}:{finding['line']}"
+    # A published advisory has no line, and its title starts with `package@version`.
+    return finding["title"].split("@")[0]
+
+
+def require_findings(report_file, findings):
+    """A model may forget findings while it writes, and the person would never know."""
+    try:
+        text = Path(report_file).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise AuditError("unreadable_report", str(error)) from None
+    missing = [f"{place_of(finding)} ({finding['title']})" for finding in findings if not is_cited(finding, text)]
+    if missing:
+        raise AuditError(
+            "report_incomplete",
+            f"The report does not mention: {'; '.join(missing)}. Add each one, with its place written "
+            "exactly like that (`file:line`), and repeat this step.",
+        )
+
+
+def is_cited(finding, text):
+    # Line 2 must not count as mentioned because line 20 is.
+    return re.search(re.escape(place_of(finding)) + r"(?!\d)", text) is not None
+
+
 def save(target, report_file, name=None, create=False):
     try:
         report = mask(Path(report_file).read_text(encoding="utf-8"))
@@ -116,7 +143,11 @@ def save(target, report_file, name=None, create=False):
     root, repository, folder, exists = choose_folder(target)
     if not exists:
         if not create:
-            raise AuditError("needs_consent", f"Creating {folder.name}/ needs the person's yes.")
+            raise AuditError(
+                "needs_consent",
+                f"Nothing was saved: {folder.name}/ does not exist. If the person already allowed the folder, repeat "
+                "with --create. Otherwise ask them first.",
+            )
         folder.mkdir()
         (folder / ".gitignore").write_text(IGNORE_EVERYTHING, encoding="utf-8")
 

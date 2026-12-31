@@ -66,6 +66,6 @@ Write the report to `write_report_to`, in the person's language, using only what
 7. **Coverage**: depth, how many files were read (`files_read`; when it is null, say how many were planned and that the reading was not recorded) out of the project's source files, whether the reading limits were enforced or only requested, files left out because they hold secrets, scanners that did not run, missing answers, and how many findings were refuted or rejected.
 8. **Identification**: date, commit and target.
 
-Run `AUDIT save "<run>"`, with `--create` only if the person agreed to the folder. Then, always, `AUDIT close "<run>"`, even when an earlier step failed.
+Run `AUDIT save "<run>"`, with `--create` only if the person agreed to the folder. It refuses a report that forgot a finding: write every place as `file:line`. Then, always, `AUDIT close "<run>"`, even when an earlier step failed. It refuses to delete a report that was not saved: add `--discard` only if the person refused the folder or the report cannot be saved, and show them the report first.
 
 Finish with the summary, the path of the report and the main gaps. If the project belongs to someone else and has a vulnerability, advise telling its maintainers in private, as its `SECURITY.md` says.

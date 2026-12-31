@@ -25,6 +25,9 @@ from veteran_audit.groups import GROUPS
 from veteran_audit.sources import load
 from veteran_audit.tools import TOOLS
 
+FINISHED = "finished.json"
+SAVED = "saved"
+
 
 def start(arguments):
     """Prepare the target and describe it."""
@@ -165,6 +168,7 @@ def finish(arguments):
     if (run / "scan.json").is_file():
         coverage["scanners"] += workspace.read_json(run / "scan.json")
     given = [workspace.read_json(path) for path in sorted((run / "findings").glob("*.json"))]
+    workspace.write_json(run / FINISHED, {"findings": remaining})
     return {
         "commit": description["commit"],
         "findings": remaining,
@@ -184,11 +188,21 @@ def save(arguments):
     state = workspace.read_json(run / workspace.STATE)
     if not (run / REPORT_DRAFT).is_file():
         raise AuditError("step_missing", f"Write the report to {run / REPORT_DRAFT} first, then repeat this step.")
-    return report.save(state["report_root"], run / REPORT_DRAFT, state["report_name"], arguments.create)
+    report.require_findings(run / REPORT_DRAFT, workspace.read_json(run / FINISHED)["findings"])
+    saved = report.save(state["report_root"], run / REPORT_DRAFT, state["report_name"], arguments.create)
+    (run / SAVED).touch()
+    return saved
 
 
 def close(arguments):
-    return workspace.close(arguments.run)
+    run = workspace.find(arguments.run)
+    if (run / FINISHED).is_file() and not (run / SAVED).is_file() and not arguments.discard:
+        raise AuditError(
+            "report_not_saved",
+            "Closing now would delete the report. Run `save` first. Only if the person refused the folder, "
+            "show them the report and repeat this step with --discard.",
+        )
+    return workspace.close(run)
 
 
 def parse_arguments():
@@ -216,7 +230,7 @@ def parse_arguments():
     for step in (merging, add_step("finish", finish)):
         step.add_argument("--allow-missing", action="store_true", help="go on without the answers that failed twice")
     add_step("save", save).add_argument("--create", action="store_true", help="needs the person's yes")
-    add_step("close", close)
+    add_step("close", close).add_argument("--discard", action="store_true", help="close without a saved report")
     return parser.parse_args()
 
 
