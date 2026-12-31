@@ -3,6 +3,8 @@
 Pattern matching is a best effort: it lowers the risk of a leak, it does not remove it.
 """
 
+from __future__ import annotations
+
 import re
 
 KNOWN_FORMATS = [
@@ -30,7 +32,7 @@ QUOTED_VALUE = re.compile(
 ENV_VALUE = re.compile(rf"""({SENSITIVE_NAME}=)(?!\[REDACTED)[^\s"'`=<>(){{}}\[\],;]{{6,}}""", re.IGNORECASE)
 
 
-def mask(text):
+def mask(text: str) -> str:
     for name, pattern in KNOWN_FORMATS:
         text = re.sub(pattern, f"[REDACTED:{name}]", text)
     text = URL_PASSWORD.sub(r"\1[REDACTED:password]", text)

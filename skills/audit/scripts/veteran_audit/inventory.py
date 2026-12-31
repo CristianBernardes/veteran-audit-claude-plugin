@@ -1,11 +1,14 @@
 """Describes a project without a model: languages, size and key files."""
 
+from __future__ import annotations
+
 import os
 import platform
 import re
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
+from veteran_audit.contracts import Feature, Inventory, Source
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.git import current_commit, find_repository, output_of
 from veteran_audit.languages import FIRST_BYTES, language_of
@@ -60,12 +63,16 @@ SENSITIVE = re.compile(
 )
 
 
-def list_files(folder, repository):
+class BinaryProgramError(Exception):
+    """Its language is known, but there is no text to audit."""
+
+
+def list_files(folder: Path, repository: Path | None) -> list[str]:
     """Relative paths of the project's files. Git's own list respects .gitignore."""
     if repository:
         listing = output_of(folder, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
         return sorted(set(filter(None, listing.split("\0"))))
-    files = []
+    files: list[str] = []
     for parent, folders, names in os.walk(folder):
         folders[:] = [name for name in folders if name not in THIRD_PARTY_FOLDERS]
         files.extend((Path(parent, name).relative_to(folder)).as_posix() for name in names)
@@ -74,7 +81,7 @@ def list_files(folder, repository):
     return sorted(files)
 
 
-def reason_to_skip(folder, relative, versioned):
+def reason_to_skip(folder: Path, relative: str, versioned: bool) -> str | None:
     third_party = THIRD_PARTY_FOLDERS - AMBIGUOUS_FOLDERS if versioned else THIRD_PARTY_FOLDERS
     if third_party.intersection(PurePosixPath(relative).parts[:-1]):
         return "third_party"
@@ -90,11 +97,11 @@ def reason_to_skip(folder, relative, versioned):
     return None
 
 
-def count_lines(content):
+def count_lines(content: bytes) -> int:
     return content.count(b"\n") + (not content.endswith(b"\n") and bool(content))
 
 
-def count_changes(folder, repository):
+def count_changes(folder: Path, repository: Path | None) -> Counter[str]:
     """How many recent commits touched each file."""
     if not repository or current_commit(folder) is None:
         return Counter()
@@ -105,41 +112,50 @@ def count_changes(folder, repository):
     return Counter(name.strip("\n") for name in log.split("\0") if name.strip("\n"))
 
 
-def is_shallow(folder, repository):
+def is_shallow(folder: Path, repository: Path | None) -> bool:
     return bool(repository) and output_of(folder, "rev-parse", "--is-shallow-repository").strip() == "true"
 
 
-def features_of(files):
-    found = {}
+def features_of(files: list[str]) -> dict[str, Feature]:
+    found: dict[str, Feature] = {}
     for name, pattern in FEATURE_PATTERNS.items():
         matches = [path for path in files if pattern.search(path)]
         found[name] = {"count": len(matches), "examples": matches[:MAX_FEATURE_EXAMPLES]}
     return found
 
 
-def is_test(path):
+def is_test(path: str) -> bool:
     return bool(FEATURE_PATTERNS["tests"].search(path))
 
 
-def read_source(folder, relative, changes):
-    """Describe a source file, or return None when it is not code."""
+def read_source(folder: Path, relative: str, changes: Counter[str]) -> Source | None:
+    """Describe a source file, or return None when it is not code. A compiled program raises BinaryProgramError."""
     content = (folder / relative).read_bytes()
     start = content[:FIRST_BYTES]
     language = language_of(relative, start)
     if language is None or not content:
         return None
+    if b"\0" in start:
+        # An image or an archive is not a program that could not be read.
+        if language.startswith("Other"):
+            return None
+        raise BinaryProgramError
     return {
         "path": relative,
         "language": language,
-        "lines": None if b"\0" in start else count_lines(content),
+        "lines": count_lines(content),
         "changes": changes[relative],
         "sensitive": bool(SENSITIVE.search(relative)),
     }
 
 
-def read_sources(folder, files, changes, versioned):
+def read_sources(
+    folder: Path, files: list[str], changes: Counter[str], versioned: bool
+) -> tuple[list[Source], list[str], dict[str, int]]:
     """Return the source files, every file that belongs to the project and how many were left out, by reason."""
-    sources, own_files, skipped = [], [], Counter()
+    sources: list[Source] = []
+    own_files: list[str] = []
+    skipped: Counter[str] = Counter()
     for relative in files:
         reason = reason_to_skip(folder, relative, versioned)
         if reason:
@@ -150,18 +166,16 @@ def read_sources(folder, files, changes, versioned):
             source = read_source(folder, relative, changes)
         except OSError:
             skipped["unreadable"] += 1
-            continue
-        if source and source["lines"] is None:
-            # An image or an archive is not a program that could not be read.
-            if not source["language"].startswith("Other"):
-                skipped["binary"] += 1
-        elif source:
-            sources.append(source)
+        except BinaryProgramError:
+            skipped["binary"] += 1
+        else:
+            if source:
+                sources.append(source)
     return sources, own_files, dict(skipped)
 
 
-def summarize_languages(sources):
-    languages = {}
+def summarize_languages(sources: list[Source]) -> dict[str, dict[str, int]]:
+    languages: dict[str, dict[str, int]] = {}
     for source in sources:
         totals = languages.setdefault(source["language"], {"files": 0, "lines": 0})
         totals["files"] += 1
@@ -169,7 +183,7 @@ def summarize_languages(sources):
     return dict(sorted(languages.items(), key=lambda item: -item[1]["lines"]))
 
 
-def inspect(target):
+def inspect(target: str | Path) -> Inventory:
     folder = existing_folder(target)
     repository = find_repository(folder)
     all_files = list_files(folder, repository)

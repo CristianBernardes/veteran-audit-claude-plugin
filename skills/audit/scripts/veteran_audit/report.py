@@ -1,10 +1,14 @@
 """Saves the report where the audited project's Git never sees it."""
 
+from __future__ import annotations
+
 import os
 import re
 import tempfile
 from pathlib import Path
+from typing import Any
 
+from veteran_audit.contracts import Finding
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.git import find_repository, is_ignored
 from veteran_audit.masking import mask
@@ -17,12 +21,12 @@ START = "<!-- veteran-audit:start -->"
 END = "<!-- veteran-audit:end -->"
 
 
-def is_real_folder(path, root):
+def is_real_folder(path: Path, root: Path) -> bool:
     """A link could take the report out of the project, to a place that Git does version."""
     return path.is_dir() and path.resolve() == root.resolve() / path.relative_to(root)
 
 
-def is_protected(folder, root, repository):
+def is_protected(folder: Path, root: Path, repository: Path | None) -> bool:
     if not is_real_folder(folder, root):
         return False
     if repository:
@@ -30,14 +34,14 @@ def is_protected(folder, root, repository):
     return ignores_itself(folder)
 
 
-def ignores_itself(folder):
+def ignores_itself(folder: Path) -> bool:
     rules = folder / ".gitignore"
     return rules.is_file() and "*" in rules.read_text(encoding="utf-8", errors="replace").split()
 
 
-def choose_folder(target):
+def choose_folder(project: str | Path) -> tuple[Path, Path | None, Path, bool]:
     """Return the root, its repository, the folder for the report and whether it exists."""
-    target = existing_folder(target)
+    target = existing_folder(project)
     repository = find_repository(target)
     root = repository or target
     for name in NOTE_FOLDERS:
@@ -49,7 +53,7 @@ def choose_folder(target):
     raise AuditError("no_safe_folder", f"{' and '.join(NEW_FOLDERS)} exist, but Git does not ignore them.")
 
 
-def report_path(folder, name):
+def report_path(folder: Path, name: str | None) -> Path:
     if name is None:
         return folder / REPORT_NAME
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.")
@@ -58,7 +62,7 @@ def report_path(folder, name):
     return folder / safe_name / REPORT_NAME
 
 
-def where(target, name=None):
+def where(target: str | Path, name: str | None = None) -> dict[str, Any]:
     root, _, folder, exists = choose_folder(target)
     return {
         "root": str(root),
@@ -68,7 +72,7 @@ def where(target, name=None):
     }
 
 
-def replace_section(existing, report):
+def replace_section(existing: str, report: str) -> str:
     """Swap only our section of the file, leaving what the person wrote as it is."""
     if START in report or END in report:
         raise AuditError("marker_in_report", "The report must not contain the section markers.")
@@ -83,7 +87,7 @@ def replace_section(existing, report):
     return before + section + rest.split(END)[1]
 
 
-def read_exactly(path):
+def read_exactly(path: Path) -> str:
     """The file's text with its own line endings, or an empty string when it does not exist."""
     try:
         return path.read_bytes().decode("utf-8")
@@ -93,7 +97,7 @@ def read_exactly(path):
         raise AuditError("not_utf8", f"{path.name} is not UTF-8, so it was left as it is.") from None
 
 
-def write_atomically(path, text):
+def write_atomically(path: Path, text: str) -> None:
     """Write beside the file and swap, so a failure never leaves half a report."""
     mode = path.stat().st_mode if path.exists() else None
     descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".veteran-audit-")
@@ -108,19 +112,23 @@ def write_atomically(path, text):
         raise
 
 
-def place_of(finding):
+def place_of(finding: Finding) -> str:
     if finding["line"]:
         return f"{finding['file']}:{finding['line']}"
     # A published advisory has no line, and its title starts with `package@version`.
     return finding["title"].split("@")[0]
 
 
-def require_findings(report_file, findings):
-    """A model may forget findings while it writes, and the person would never know."""
+def read_report(path: Path) -> str:
     try:
-        text = Path(report_file).read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
         raise AuditError("unreadable_report", str(error)) from None
+
+
+def require_findings(report_file: Path, findings: list[Finding]) -> None:
+    """A model may forget findings while it writes, and the person would never know."""
+    text = read_report(report_file)
     missing = [f"{place_of(finding)} ({finding['title']})" for finding in findings if not is_cited(finding, text)]
     if missing:
         raise AuditError(
@@ -130,16 +138,13 @@ def require_findings(report_file, findings):
         )
 
 
-def is_cited(finding, text):
+def is_cited(finding: Finding, text: str) -> bool:
     # Line 2 must not count as mentioned because line 20 is.
     return re.search(re.escape(place_of(finding)) + r"(?!\d)", text) is not None
 
 
-def save(target, report_file, name=None, create=False):
-    try:
-        report = mask(Path(report_file).read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError) as error:
-        raise AuditError("unreadable_report", str(error)) from None
+def save(target: str | Path, report_file: Path, name: str | None = None, create: bool = False) -> dict[str, Any]:
+    report = mask(read_report(report_file))
     root, repository, folder, exists = choose_folder(target)
     if not exists:
         if not create:

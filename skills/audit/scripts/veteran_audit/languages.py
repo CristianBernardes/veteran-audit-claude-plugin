@@ -1,5 +1,7 @@
 """Recognizes source code by exclusion, so that a language too old or too new for any list still counts."""
 
+from __future__ import annotations
+
 import re
 from pathlib import PurePosixPath
 
@@ -41,7 +43,7 @@ JCL = re.compile(rb"^//\S+\s+(JOB|EXEC|PROC|DD)\b", re.M)
 FIRST_BYTES = 8192
 
 
-def language_without_extension(start):
+def language_without_extension(start: bytes) -> str | None:
     """Mainframe sources are often exported with no extension, and scripts name their program in the first line."""
     if COBOL.search(start):
         return "COBOL"
@@ -51,7 +53,7 @@ def language_without_extension(start):
     return f"Script ({shebang.group(1).decode()})" if shebang else None
 
 
-def language_of(relative, start):
+def language_of(relative: str, start: bytes) -> str | None:
     """The language of a file, or None when it is not code. `start` holds its first bytes."""
     path = PurePosixPath(relative)
     extension = path.suffix.lstrip(".").lower()

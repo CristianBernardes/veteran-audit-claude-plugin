@@ -1,5 +1,7 @@
 """Git calls that never run a program chosen by the audited repository."""
 
+from __future__ import annotations
+
 import os
 import subprocess
 from pathlib import Path
@@ -10,14 +12,14 @@ NO_PROGRAMS = ["-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false
 TIMEOUT_SECONDS = 60
 
 
-def clean_environment():
+def clean_environment() -> dict[str, str]:
     """The person's environment without the GIT_* variables that redirect Git elsewhere."""
     environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     environment.update(GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", LC_ALL="C")
     return environment
 
 
-def run_git(folder, *arguments):
+def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]:
     command = ["git", "--no-pager", *NO_PROGRAMS, "-C", str(folder), *arguments]
     try:
         return subprocess.run(
@@ -33,18 +35,18 @@ def run_git(folder, *arguments):
         raise AuditError("git_timeout", f"git {arguments[0]} took too long.") from None
 
 
-def output_of(folder, *arguments):
+def output_of(folder: Path, *arguments: str) -> str:
     result = run_git(folder, *arguments)
     if result.returncode != 0:
         raise AuditError("git_failed", decode(result.stderr).strip() or f"git {arguments[0]} failed.")
     return decode(result.stdout)
 
 
-def decode(data):
+def decode(data: bytes) -> str:
     return data.decode("utf-8", errors="surrogateescape")
 
 
-def find_repository(folder):
+def find_repository(folder: Path) -> Path | None:
     """The root of the repository that holds `folder`, or None when there is none.
 
     Any other failure is raised: a repository that Git refuses to open must not be
@@ -59,13 +61,13 @@ def find_repository(folder):
     raise AuditError("git_refused", message or "Git could not open the repository.")
 
 
-def current_commit(folder):
+def current_commit(folder: Path) -> str | None:
     """The checked out commit, or None in a repository without commits."""
     result = run_git(folder, "rev-parse", "--verify", "--quiet", "HEAD")
     return decode(result.stdout).strip() if result.returncode == 0 else None
 
 
-def is_ignored(repository, path):
+def is_ignored(repository: Path, path: Path) -> bool:
     """Whether Git leaves the path out. A tracked file never counts as ignored."""
     result = run_git(repository, "check-ignore", "--quiet", "--", str(path))
     if result.returncode in (0, 1):

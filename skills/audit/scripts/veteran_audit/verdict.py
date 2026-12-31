@@ -1,12 +1,15 @@
 """Applies what the verifier concluded about the serious findings."""
 
-from veteran_audit.findings import SEVERITIES, join
+from __future__ import annotations
 
-SERIOUS = {"critical", "high"}
+from veteran_audit.contracts import Answer, Finding
+from veteran_audit.findings import join
+from veteran_audit.severity import SERIOUS, SEVERITIES, limited, rank
+
 VERDICTS = {"confirmed", "refuted", "uncertain"}
 
 
-def to_verify(findings, pairs):
+def to_verify(findings: list[Finding], pairs: list[list[str]]) -> list[Finding]:
     """Findings that a second agent must read: the serious ones and the possible repetitions.
 
     A published advisory has no line: it is a fact about a version, and there is no code to read.
@@ -19,17 +22,17 @@ def to_verify(findings, pairs):
     ]
 
 
-def apply(findings, answer):
+def apply(findings: list[Finding], answer: Answer) -> tuple[list[Finding], list[Finding]]:
     """Return the findings that remain and the refuted ones. Unknown ids are ignored."""
-    by_id = {item["id"]: dict(item) for item in findings}
+    by_id = {item["id"]: item.copy() for item in findings}
     for verdict in answer.get("verdicts", []):
-        item = by_id.get(verdict.get("id"))
+        item = by_id.get(str(verdict.get("id")))
         if item is None or verdict.get("verdict") not in VERDICTS:
             continue
         item["verdict"] = verdict["verdict"]
         item["verdict_reason"] = str(verdict.get("reason", ""))
         if verdict.get("severity") in SEVERITIES:
-            item["severity"] = verdict["severity"]
+            item["severity"] = limited(verdict["severity"], item["pillar"])
     refuted = [item for item in by_id.values() if item.get("verdict") == "refuted"]
     remaining = {item["id"]: item for item in by_id.values() if item.get("verdict") != "refuted"}
     for pair in filter(None, answer.get("same_defect", [])):
@@ -37,15 +40,17 @@ def apply(findings, answer):
     for item in remaining.values():
         if item["severity"] in SERIOUS and item["line"] is not None:
             item.setdefault("verdict", "not_verified")
-    ordered = sorted(remaining.values(), key=lambda item: SEVERITIES.index(item["severity"]))
+    ordered = sorted(remaining.values(), key=rank)
     return ordered, refuted
 
 
-def merge_pair(findings, pair):
+def merge_pair(findings: dict[str, Finding], pair: object) -> None:
+    if not isinstance(pair, list):
+        return
     known = [findings[item] for item in pair if isinstance(item, str) and item in findings]
     if len(known) != len(pair) or known[0] is known[-1]:
         return
-    kept, repeated = sorted((known[0], known[-1]), key=lambda item: SEVERITIES.index(item["severity"]))
+    kept, repeated = sorted((known[0], known[-1]), key=rank)
     if kept["file"] == repeated["file"]:
         join(kept, repeated)
         del findings[repeated["id"]]

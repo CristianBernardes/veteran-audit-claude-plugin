@@ -1,18 +1,22 @@
 """Runs the optional scanners with our settings, never with those of the audited project."""
 
+from __future__ import annotations
+
 import os
 import shutil
 import subprocess
 from pathlib import Path
 
+from veteran_audit.contracts import ScannerResult
+
 SETTINGS = Path(__file__).resolve().parent.parent.parent / "settings"
 TIMEOUT_SECONDS = 540
 # OSV-Scanner's documented exit code for a project without packages.
-NOTHING_TO_SCAN = {"osv-scanner": {128}}
-FOUND_PROBLEMS = {"osv-scanner": {1}}
+NOTHING_TO_SCAN: dict[str, set[int]] = {"osv-scanner": {128}}
+FOUND_PROBLEMS: dict[str, set[int]] = {"osv-scanner": {1}}
 
 
-def command_for(name, folder, output):
+def command_for(name: str, folder: str, output: str) -> list[str]:
     commands = {
         "gitleaks": [
             "gitleaks", "dir", folder, "--config", str(SETTINGS / "gitleaks.toml"), "--redact", "--no-banner",
@@ -34,7 +38,7 @@ def command_for(name, folder, output):
     return commands[name]
 
 
-def run_scanner(name, folder, scans):
+def run_scanner(name: str, folder: Path, scans: Path) -> ScannerResult:
     """Run one scanner. A failure becomes a status, because the audit goes on without it."""
     if shutil.which(name) is None:
         return {"name": name, "status": "not_installed"}
@@ -51,7 +55,7 @@ def run_scanner(name, folder, scans):
     except subprocess.TimeoutExpired:
         output.unlink(missing_ok=True)
         return {"name": name, "status": "timeout"}
-    if result.returncode in NOTHING_TO_SCAN.get(name, ()):
+    if result.returncode in NOTHING_TO_SCAN.get(name, set()):
         return {"name": name, "status": "nothing_to_scan"}
     if result.returncode not in {0} | FOUND_PROBLEMS.get(name, set()) or not output.is_file():
         output.unlink(missing_ok=True)

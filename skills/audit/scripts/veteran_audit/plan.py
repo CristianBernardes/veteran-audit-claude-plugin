@@ -1,12 +1,15 @@
 """Decides what each auditor reads, so that no auditor spends tokens looking for files."""
 
+from __future__ import annotations
+
 import json
-from dataclasses import dataclass, field
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from veteran_audit import answers, guidance
-from veteran_audit.adapters import ADAPTERS
+from veteran_audit.adapters import ADAPTERS, Adapter
+from veteran_audit.contracts import Assignment, Finding, Inventory, ListedFile, Plan, Source
 from veteran_audit.groups import GROUPS
 from veteran_audit.inventory import is_test
 
@@ -32,39 +35,47 @@ CONFIDENCE_FEATURES = ["manifests", "ci", "documentation", "decisions", "style_c
 @dataclass(frozen=True)
 class PlanOptions:
     depth: str = "standard"
-    only: Optional[list] = None
+    only: list[str] | None = None
     partner_does_security: bool = False
-    excluded: set = field(default_factory=set)
-    adapter: str = "any"
+    excluded: frozenset[str] = frozenset()
+    adapter: Adapter = ADAPTERS["any"]
     small: bool = False
 
 
-def busiest_first(source):
+def busiest_first(source: Source) -> tuple[int, str]:
     return -(source["changes"] + 1) * source["lines"], source["path"]
 
 
-def sensitive_first(source):
+def sensitive_first(source: Source) -> tuple[bool, int, str]:
     return not source["sensitive"], *busiest_first(source)
 
 
-def files_for(group, inventory, excluded):
+def files_for(group: str, inventory: Inventory, excluded: Collection[str]) -> Sequence[ListedFile]:
     """Every file the group could read, in the order of importance."""
     sources = [source for source in inventory["sources"] if source["path"] not in excluded]
     if group == "confidence":
-        described = [{"path": path, "lines": 0} for path in feature_examples(inventory) if path not in excluded]
-        return described + sorted(filter(lambda source: is_test(source["path"]), sources), key=busiest_first)
-    order = sensitive_first if group in SENSITIVE_FIRST else busiest_first
-    return sorted((source for source in sources if not is_test(source["path"])), key=order)
+        described: list[ListedFile] = [
+            {"path": path, "lines": 0} for path in feature_examples(inventory) if path not in excluded
+        ]
+        return [*described, *sorted(filter(lambda source: is_test(source["path"]), sources), key=busiest_first)]
+    program = [source for source in sources if not is_test(source["path"])]
+    if group in SENSITIVE_FIRST:
+        program.sort(key=sensitive_first)
+    else:
+        program.sort(key=busiest_first)
+    return program
 
 
-def feature_examples(inventory):
+def feature_examples(inventory: Inventory) -> list[str]:
     paths = [path for name in CONFIDENCE_FEATURES for path in inventory["features"][name]["examples"]]
     return list(dict.fromkeys(paths))
 
 
-def split_batches(files, limits):
+def split_batches(files: Sequence[ListedFile], limits: dict[str, int]) -> list[list[ListedFile]]:
     """Fill each batch up to the limits. A long file counts only as the part that is worth reading."""
-    batches, batch, lines = [], [], 0
+    batches: list[list[ListedFile]] = []
+    batch: list[ListedFile] = []
+    lines = 0
     for source in files:
         cost = min(source["lines"], LONG_FILE_LINES)
         if batch and (len(batch) == limits["files"] or lines + cost > limits["lines"]):
@@ -77,12 +88,12 @@ def split_batches(files, limits):
     return batches + [batch] if batch else batches
 
 
-def choose_groups(options):
+def choose_groups(options: PlanOptions) -> list[str]:
     groups = options.only or list(GROUPS)
     return [group for group in groups if not (group == "security" and options.partner_does_security)]
 
 
-def limits_for(options):
+def limits_for(options: PlanOptions) -> dict[str, int]:
     """How much one auditor reads. The small version covers the same number of lines in more batches."""
     limits = DEPTHS[options.depth]
     if not options.small:
@@ -90,13 +101,13 @@ def limits_for(options):
     return {**SMALL, "batches": limits["batches"] * limits["lines"] // SMALL["lines"]}
 
 
-def read_text(folder, name):
+def read_text(folder: Path, name: str) -> str:
     return (folder / f"{name}.md").read_text(encoding="utf-8").strip()
 
 
-def delivery(run, name, adapter):
+def delivery(run: Path, name: str, adapter: Adapter) -> str:
     """How the agent hands its answer over. Hooks take it from the message; the others write a file."""
-    if ADAPTERS[adapter]["has_hooks"]:
+    if adapter.has_hooks:
         return "Answer only with the JSON, with no text around it."
     return (
         f"1. Write the JSON to `{answers.path_for(run, name)}`.\n"
@@ -107,7 +118,7 @@ def delivery(run, name, adapter):
     )
 
 
-def write_assignment(run, name, instructions, body, adapter):
+def write_assignment(run: Path, name: str, instructions: str, body: str, adapter: Adapter) -> Path:
     """One file with everything an agent needs, so that its prompt is a single line."""
     path = run / "assignments" / f"{name}.md"
     path.touch()
@@ -119,7 +130,7 @@ def write_assignment(run, name, instructions, body, adapter):
     return path
 
 
-def reading_list(groups, inventory, files):
+def reading_list(groups: list[str], inventory: Inventory, files: Sequence[ListedFile]) -> str:
     names = [*groups, "legacy"] if OLDER_LANGUAGES.intersection(inventory["languages"]) else groups
     checklists = "\n\n".join(read_text(CHECKLISTS, name) for name in names)
     listing = "\n".join(describe(source) for source in files)
@@ -129,34 +140,39 @@ def reading_list(groups, inventory, files):
     )
 
 
-def write_review(run, project, findings, pairs, adapter):
+def write_review(run: Path, project: str, findings: list[Finding], pairs: list[list[str]], adapter: Adapter) -> Path:
     """The verifier's assignment, with the findings it must try to refute."""
     material = json.dumps({"findings": findings, "possible_duplicates": pairs}, indent=1, ensure_ascii=False)
     body = f"# Findings\n\nThe project is in `{project}`.\n\n```json\n{material}\n```"
     return write_assignment(run, answers.VERIFIER, "verifier", body, adapter)
 
 
-def describe(source):
+def describe(source: ListedFile) -> str:
     if source["lines"] > LONG_FILE_LINES:
         return f"- {source['path']} ({source['lines']} lines: search it, then read only the parts that matter)"
     return f"- {source['path']}"
 
 
-def make_plan(run, inventory, options):
+def make_plan(run: Path, inventory: Inventory, options: PlanOptions) -> Plan:
     """Write one assignment per auditor and return what the session needs to start them."""
     groups = choose_groups(options)
     limits = limits_for(options)
-    models = ADAPTERS[options.adapter]["models"]
-    assignments, planned = [], set()
+    models = options.adapter.models
+    assignments: list[Assignment] = []
+    planned: set[str] = set()
 
-    def assign(name, covered_groups, level, files):
+    def assign(name: str, covered_groups: list[str], level: str, files: Sequence[ListedFile]) -> None:
         body = reading_list(covered_groups, inventory, files)
         path = write_assignment(run, name, "auditor", body, options.adapter)
         planned.update(source["path"] for source in files)
-        choice = {"model": models[level]} if models else {"level": level}
-        assignments.append({"name": name, **choice, "file": str(path)})
+        assignment = Assignment(name=name, file=str(path))
+        if models:
+            assignment["model"] = models[level]
+        else:
+            assignment["level"] = level
+        assignments.append(assignment)
 
-    def assign_batches(name, covered_groups, level, files):
+    def assign_batches(name: str, covered_groups: list[str], level: str, files: Sequence[ListedFile]) -> None:
         batches = split_batches(files, limits)
         for number, batch in enumerate(batches, start=1):
             assign(name if len(batches) == 1 else f"{name}-{number}", covered_groups, level, batch)

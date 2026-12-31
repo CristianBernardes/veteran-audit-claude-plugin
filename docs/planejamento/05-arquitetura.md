@@ -142,7 +142,8 @@ skills/audit/       o núcleo, que funciona sozinho
   adapters/         como cada ferramenta pergunta, inicia auditores e entrega respostas
   instructions/     o que o auditor e o verificador devem fazer
   checklists/       o que procurar em cada grupo de pilares
-  scripts/          audit.py (etapas), guard.py e collect.py (hooks), veteran_audit/ (biblioteca)
+  scripts/          audit.py (linha de comando), guard.py e collect.py (hooks)
+    veteran_audit/  steps.py (etapas), contracts.py (formato dos dados) e um módulo por assunto
   settings/         configuração das ferramentas externas
 samples/            projetos com defeitos plantados e um bem feito
 tests/              testes dos scripts

@@ -2,7 +2,8 @@ import json
 import unittest
 
 from tests.support import FAKE_GITHUB_TOKEN, FolderTest
-from veteran_audit.findings import collect_notes, consolidate, rate_pillars
+from veteran_audit.assessment import collect_notes, rate_pillars
+from veteran_audit.findings import consolidate
 
 
 def finding(**changes):

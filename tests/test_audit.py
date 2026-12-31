@@ -96,6 +96,13 @@ class AuditFlowTest(FolderTest):
             self.assertIn(expected, checked)
         self.assertIn(f'merge "{run}"', checked["next"])
 
+        content["findings"][0]["pillar"] = "invented"
+        answer.write_text(json.dumps(content))
+        self.assertIn("dry", self.step("check", run, "code")["accepted_pillars"])
+        content["findings"][0]["pillar"] = "dry"
+        answer.write_text(json.dumps(content))
+        self.step("check", run, "code")
+
         self.assertIn(f'finish "{run}"', self.step("merge", run)["next"])
         (run / "verdict.json").write_text(json.dumps({"run": str(run), "verdicts": []}))
         self.assertIn("saved", self.step("check", run, "verifier"))

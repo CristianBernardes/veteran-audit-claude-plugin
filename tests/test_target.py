@@ -1,10 +1,12 @@
 import os
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
 from tests.support import FolderTest
 from veteran_audit import target
+from veteran_audit.errors import AuditError
 
 
 class ValidateUrlTest(FolderTest):
@@ -89,6 +91,29 @@ class DownloadTest(FolderTest):
         self.write("large.txt", "x" * 5000)
         with mock.patch.object(target, "MAX_DOWNLOAD_BYTES", 1000):
             self.assert_refused("too_large", target.wait_within_limits, mock.Mock(returncode=None), self.root)
+
+    def test_a_download_over_the_time_limit_is_stopped(self):
+        sleeping = [sys.executable, "-c", "import time; time.sleep(60)"]
+        processes = []
+        start = subprocess.Popen
+
+        def remember(*arguments, **options):
+            processes.append(start(*arguments, **options))
+            return processes[-1]
+
+        with (
+            mock.patch.object(target, "MAX_DOWNLOAD_SECONDS", 0),
+            mock.patch.object(target, "clone_command", return_value=sleeping),
+            mock.patch.object(target.subprocess, "Popen", side_effect=remember),
+        ):
+            self.assert_refused("download_timeout", target.download, "https://a.com/b", self.root / "copy", False)
+        self.assertIsNotNone(processes[0].returncode, "the process must not stay behind")
+
+    def test_a_failed_download_says_why(self):
+        failing = [sys.executable, "-c", "import sys; sys.exit('no such repository')"]
+        with mock.patch.object(target, "clone_command", return_value=failing), self.assertRaises(AuditError) as caught:
+            target.download("https://a.com/b", self.root / "copy", False)
+        self.assertEqual((caught.exception.code, str(caught.exception)), ("download_failed", "no such repository"))
 
 
 if __name__ == "__main__":

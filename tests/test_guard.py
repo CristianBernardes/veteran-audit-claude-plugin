@@ -62,7 +62,7 @@ class GuardTest(FolderTest):
         self.judge(file_path="src/app.py")
         self.judge(file_path="src/leak.py")
         self.judge("Grep", pattern="x", path="src/app.py")
-        self.assertEqual((run / guard.READ_LOG).read_text(), "src/app.py\n")
+        self.assertEqual((run / workspace.READ_LOG).read_text(), "src/app.py\n")
 
     def test_only_the_draft_can_be_written_without_a_question(self):
         run = self.open_audit()

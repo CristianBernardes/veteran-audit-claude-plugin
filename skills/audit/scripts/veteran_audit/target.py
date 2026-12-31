@@ -1,11 +1,14 @@
 """Validates the audit target and downloads it, when it is a URL, without running anything from it."""
 
+from __future__ import annotations
+
 import contextlib
 import os
 import re
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from veteran_audit.errors import AuditError
@@ -16,12 +19,12 @@ MAX_DOWNLOAD_SECONDS = 300
 PAGE_MARKERS = ("/tree/", "/blob/", "/commit/", "/pull/", "/-/", "/src/branch/", "/src/commit/")
 
 
-def looks_remote(target):
+def looks_remote(target: str) -> bool:
     is_scp_address = re.match(r"^[\w.-]+@[\w.-]+:", target)
     return "://" in target or "::" in target or bool(is_scp_address)
 
 
-def validate_url(url):
+def validate_url(url: str) -> str:
     """Return the address to download, or raise with the reason for the refusal."""
     if re.search(r"[\s\x00-\x1f\x7f\\]", url):
         raise AuditError("invalid_url", "The address has spaces or control characters.")
@@ -41,7 +44,7 @@ def validate_url(url):
     return urlunsplit((parts.scheme, parts.netloc, parts.path.rstrip("/"), "", ""))
 
 
-def clone_environment(use_my_git):
+def clone_environment(use_my_git: bool) -> dict[str, str]:
     environment = clean_environment()
     environment["GIT_LFS_SKIP_SMUDGE"] = "1"
     if use_my_git:
@@ -59,7 +62,7 @@ def clone_environment(use_my_git):
     return environment
 
 
-def clone_command(url, destination):
+def clone_command(url: str, destination: Path) -> list[str]:
     return [
         "git",
         "-c", "core.hooksPath=" + os.devnull,
@@ -71,7 +74,7 @@ def clone_command(url, destination):
     ]  # fmt: skip
 
 
-def folder_size(folder):
+def folder_size(folder: Path) -> int:
     total = 0
     for parent, _, names in os.walk(folder):
         for name in names:
@@ -82,7 +85,7 @@ def folder_size(folder):
     return total
 
 
-def wait_within_limits(process, folder):
+def wait_within_limits(process: subprocess.Popen[bytes], folder: Path) -> None:
     deadline = time.monotonic() + MAX_DOWNLOAD_SECONDS
     while True:
         with contextlib.suppress(subprocess.TimeoutExpired):
@@ -95,7 +98,7 @@ def wait_within_limits(process, folder):
             raise AuditError("download_timeout", f"The download took over {MAX_DOWNLOAD_SECONDS} seconds.")
 
 
-def download(url, destination, use_my_git):
+def download(url: str, destination: Path, use_my_git: bool) -> None:
     with tempfile.TemporaryFile() as messages:
         try:
             process = subprocess.Popen(
@@ -118,7 +121,7 @@ def download(url, destination, use_my_git):
             raise AuditError("download_failed", decode(messages.read()).strip()[-500:])
 
 
-def fetch(url, destination, use_my_git=False):
+def fetch(url: str, destination: Path, use_my_git: bool = False) -> str:
     """Download the repository and return its commit."""
     download(validate_url(url), destination, use_my_git)
     commit = current_commit(destination)
@@ -127,7 +130,7 @@ def fetch(url, destination, use_my_git=False):
     return commit
 
 
-def report_name(url):
+def report_name(url: str) -> str:
     """A name for the report's folder, such as github.com-owner-project."""
     parts = urlsplit(url)
     return f"{parts.hostname}{parts.path}".removesuffix(".git").replace("/", "-")

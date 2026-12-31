@@ -5,15 +5,20 @@ An answer arrives in one of two ways: through the SubagentHandback tool, before 
 or as the agent's last message, when it stops.
 """
 
+from __future__ import annotations
+
 import json
 import sys
+from typing import Any
 
 from veteran_audit import answers
 from veteran_audit.agents import AGENTS, VERIFIER
 from veteran_audit.errors import AuditError
 
+Event = dict[str, Any]
 
-def save_answer(text, agent):
+
+def save_answer(text: str, agent: str) -> str:
     """Save the answer and return a receipt."""
     required = answers.required_list(answers.VERIFIER if agent == VERIFIER else "")
     run, answer = answers.read(text, required)
@@ -22,18 +27,18 @@ def save_answer(text, agent):
     return f"Saved {len(answer[required])} items to {path.name}."
 
 
-def on_handback(event):
+def on_handback(event: Event) -> dict[str, Any]:
     """Check the answer before delivery, and deliver only a receipt to save the session's tokens."""
     try:
         receipt = save_answer(event["tool_input"].get("message", ""), event["agent_type"])
     except AuditError as error:
-        decision = {"permissionDecision": "deny", "permissionDecisionReason": str(error)}
+        decision: dict[str, Any] = {"permissionDecision": "deny", "permissionDecisionReason": str(error)}
     else:
         decision = {"permissionDecision": "allow", "updatedInput": {**event["tool_input"], "message": receipt}}
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", **decision}}
 
 
-def on_stop(event):
+def on_stop(event: Event) -> dict[str, Any] | None:
     """Save an answer that came as the last message. Ask for a correction only once."""
     text = event.get("last_assistant_message") or ""
     if "{" not in text:
@@ -45,7 +50,7 @@ def on_stop(event):
     return None
 
 
-def main():
+def main() -> None:
     event = json.load(sys.stdin)
     if event.get("agent_type") not in AGENTS:
         return

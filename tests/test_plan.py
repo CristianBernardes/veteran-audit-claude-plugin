@@ -2,6 +2,7 @@ import unittest
 
 from tests.support import FolderTest
 from veteran_audit import inventory, plan
+from veteran_audit.adapters import ADAPTERS
 from veteran_audit.groups import GROUPS
 
 
@@ -70,7 +71,7 @@ class PlanTest(FolderTest):
 
     def test_only_claude_code_receives_names_of_models(self):
         self.write("src/app.py", "x\n")
-        self.assertEqual(self.plan(only=["code"], adapter="claude-code")[0]["model"], "sonnet")
+        self.assertEqual(self.plan(only=["code"], adapter=ADAPTERS["claude-code"])[0]["model"], "sonnet")
         self.assertNotIn("model", self.plan(only=["code"])[0])
 
     def test_older_languages_get_their_own_advice(self):

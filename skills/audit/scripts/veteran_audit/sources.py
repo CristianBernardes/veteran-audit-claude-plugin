@@ -1,24 +1,28 @@
 """Reads each findings format and returns findings with the same fields."""
 
+from __future__ import annotations
+
 import json
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
 
+from veteran_audit.contracts import RawFinding
 from veteran_audit.errors import AuditError
 
 SARIF_LEVELS = {"error": "high", "warning": "medium", "note": "low", "none": "low"}
 
 
-def read_json(text, name):
+def read_json(text: str, name: str) -> Any:
     try:
         return json.loads(text)
     except json.JSONDecodeError as error:
         raise AuditError("invalid_findings", f"{name} is not valid JSON: {error}.") from None
 
 
-def load_auditor(text, name):
+def load_auditor(text: str, name: str) -> list[RawFinding]:
     findings = read_json(text, name)["findings"]
     if not isinstance(findings, list):
         raise AuditError("invalid_findings", f"{name} must hold a list of findings.")
@@ -28,7 +32,7 @@ def load_auditor(text, name):
     return [{**item, **ours} if isinstance(item, dict) else item for item in findings]
 
 
-def load_claude_security(text, name):
+def load_claude_security(text: str, name: str) -> list[RawFinding]:
     findings = []
     for line in filter(str.strip, text.splitlines()):
         item = read_json(line, name)
@@ -49,7 +53,7 @@ def load_claude_security(text, name):
     return findings
 
 
-def load_sarif(text, name):
+def load_sarif(text: str, name: str) -> list[RawFinding]:
     findings = []
     for sarif_run in read_json(text, name).get("runs") or []:
         driver = sarif_run["tool"]["driver"]
@@ -60,7 +64,7 @@ def load_sarif(text, name):
     return findings
 
 
-def sarif_finding(result, rule, tool):
+def sarif_finding(result: dict[str, Any], rule: dict[str, Any], tool: str) -> RawFinding:
     finds_secrets = "gitleaks" in tool
     location = ((result.get("locations") or [{}])[0]).get("physicalLocation", {})
     rule_text = rule.get("shortDescription", {}).get("text") or result.get("ruleId")
@@ -80,7 +84,7 @@ def sarif_finding(result, rule, tool):
     }
 
 
-def sarif_severity(result, rule, default):
+def sarif_severity(result: dict[str, Any], rule: dict[str, Any], default: str) -> str:
     properties = {**rule.get("properties", {}), **result.get("properties", {})}
     try:
         score = float(properties["security-severity"])
@@ -93,14 +97,14 @@ def sarif_severity(result, rule, default):
     return "low"
 
 
-def sarif_path(uri):
+def sarif_path(uri: str | None) -> str | None:
     if not uri:
         return None
     parts = urlsplit(uri)
     return url2pathname(parts.path) if parts.scheme == "file" else unquote(uri)
 
 
-def sarif_cwe(rule):
+def sarif_cwe(rule: dict[str, Any]) -> str | None:
     match = re.search(r"CWE-0*(\d+)", json.dumps(rule.get("properties", {})), re.I)
     return f"CWE-{match.group(1)}" if match else None
 
@@ -108,8 +112,8 @@ def sarif_cwe(rule):
 LOADERS = {".json": load_auditor, ".jsonl": load_claude_security, ".sarif": load_sarif}
 
 
-def load(path):
-    path = Path(path)
+def load(source: str | Path) -> list[RawFinding]:
+    path = Path(source)
     loader = LOADERS.get(path.suffix.lower())
     if loader is None:
         raise AuditError("unknown_format", f"{path.name}: expected .json, .jsonl or .sarif.")

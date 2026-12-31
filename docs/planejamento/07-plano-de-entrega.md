@@ -93,7 +93,7 @@ O que mudou no núcleo por causa dessas rodadas:
 Nas três últimas rodadas, o Git não enxergou nenhum relatório. O que continua errado:
 
 - **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o script não tem como impedir.
-- Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa diz `unknown_pillar`, mas não lista os nomes aceitos.
+- Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa não listava os nomes aceitos; agora lista, mas as rodadas locais não foram repetidas.
 - Na rodada 3, 22 respostas dos auditores foram recusadas, e quase tudo o que sobrou veio das ferramentas externas.
 
 **Conclusão:** modelo local é **experimental**. Encontra metade ou menos, não achou o XSS nem os pedidos sem login, e uma em cada três rodadas não salvou o relatório. Pode apagar anotações da pessoa. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
@@ -104,6 +104,19 @@ Nas três últimas rodadas, o Git não enxergou nenhum relatório. O que continu
 ### Praticar o que se prega
 
 O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar sozinho: nomes, tamanho e complexidade das funções, segurança e ordem. Antes de publicar, o Veteran Audit avalia a si mesmo.
+
+**Revisão de 31/12/2026, pela mesma régua.** O código foi lido inteiro. Tinha testes e nenhum erro engolido, mas quebrava regras nossas:
+
+| Pilar | O que estava errado | O que mudou |
+|---|---|---|
+| Tipagem | Nenhuma das 145 funções tinha tipo | Tudo tipado, conferido com `mypy` no modo estrito |
+| DRY | Nomes de arquivos em quatro módulos; lista de severidades repetida | Um lugar para cada um: `workspace.py` e `severity.py` |
+| SOLID | `audit.py` juntava comando e fluxo; `findings.py` fazia três trabalhos | `steps.py`, `evidence.py` e `assessment.py` |
+| Severidade | O verificador podia tornar crítico um problema de estilo | O limite vale para quem quer que julgue |
+| Tratamento de erros | Resposta do modelo em formato inesperado derrubava a etapa | Vira um pedido de correção |
+| Testes | Limite de tempo e falha do download sem teste | Testados |
+
+Depois da mudança: 101 testes no Python 3.9 e no atual, e `flawed-shop` com 17 de 17 no Claude Code (2min23s, US$ 0,77), conferidos um a um.
 
 ## Riscos
 

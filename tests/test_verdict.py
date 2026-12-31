@@ -4,7 +4,15 @@ from veteran_audit import verdict
 
 
 def finding(identifier, severity="high", **changes):
-    return {"id": identifier, "severity": severity, "file": "a.py", "line": 1, "sources": [identifier], **changes}
+    return {
+        "id": identifier,
+        "severity": severity,
+        "pillar": "security",
+        "file": "a.py",
+        "line": 1,
+        "sources": [identifier],
+        **changes,
+    }
 
 
 class VerdictTest(unittest.TestCase):
@@ -26,12 +34,18 @@ class VerdictTest(unittest.TestCase):
     def test_ignores_an_answer_that_makes_no_sense(self):
         answer = {
             "verdicts": [{"id": "V9", "verdict": "refuted"}, {"id": "V1", "verdict": "maybe", "severity": "low"}],
-            "same_defect": [["V1", "V9"], ["V1", "V1"], [], [["V1"], "V2"], ["V1", "V3"]],
+            "same_defect": [["V1", "V9"], ["V1", "V1"], [], [["V1"], "V2"], ["V1", "V3"], 3, "V1"],
         }
         findings = [finding("V1"), finding("V2"), finding("V3", file="other.py")]
         remaining, refuted = verdict.apply(findings, answer)
         self.assertEqual([(item["id"], item["severity"]) for item in remaining], [(f"V{n}", "high") for n in (1, 2, 3)])
         self.assertEqual(refuted, [])
+
+    def test_the_verifier_cannot_make_style_serious(self):
+        findings = [finding("V1", "low", pillar="kiss"), finding("V2", "low")]
+        verdicts = [{"id": name, "verdict": "confirmed", "severity": "critical"} for name in ("V1", "V2")]
+        remaining, _ = verdict.apply(findings, {"verdicts": verdicts})
+        self.assertEqual({item["id"]: item["severity"] for item in remaining}, {"V1": "medium", "V2": "critical"})
 
     def test_a_published_advisory_needs_no_second_opinion(self):
         advisory = finding("V1", line=None)

@@ -4,46 +4,46 @@ A smaller model forgets findings while it writes, or gives up and writes whereve
 With this draft, the first thing it saves is already whole. All it has to do is translate.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterable
 from datetime import date
 
+from veteran_audit.contracts import Finding, Note, Result
 from veteran_audit.report import place_of
+from veteran_audit.severity import SEVERITIES, rank
 
-SEVERITIES = ("critical", "high", "medium", "low")
 UNSURE = ("uncertain", "not_verified")
 FIRST_TO_FIX = 3
 
 
-def words(name):
+def words(name: str) -> str:
     return name.replace("_", " ").replace("-", " ").capitalize()
 
 
-def bullets(lines):
+def bullets(lines: Iterable[str]) -> list[str]:
     return [f"- {line}" for line in lines] or ["- None."]
 
 
-def cite(notes):
+def cite(notes: list[Note]) -> list[str]:
     # The groups repeat each other's remarks. A dictionary keeps the order and drops the copies.
     return bullets(dict.fromkeys(f"{note['text']} (`{note['file']}`)" for note in notes))
 
 
-def section(title, lines):
+def section(title: str, lines: list[str]) -> list[str]:
     return [f"## {title}", "", *lines, ""]
 
 
-def ordered(findings):
-    return sorted(findings, key=lambda finding: SEVERITIES.index(finding["severity"]))
-
-
-def summary(findings):
+def summary(findings: list[Finding]) -> list[str]:
     counts = [f"{sum(item['severity'] == level for item in findings)} {level}" for level in SEVERITIES]
     first = [
         f"{number}. {item['title']} (`{place_of(item)}`)"
-        for number, item in enumerate(ordered(findings)[:FIRST_TO_FIX], 1)
+        for number, item in enumerate(sorted(findings, key=rank)[:FIRST_TO_FIX], 1)
     ]
     return [f"{len(findings)} findings: {', '.join(counts)}.", "", "Fix first:", "", *(first or ["Nothing."])]
 
 
-def describe(finding):
+def describe(finding: Finding) -> list[str]:
     doubt = f" ({words(finding['verdict']).lower()})" if finding.get("verdict") in UNSURE else ""
     weakness = f", {finding['cwe']}" if finding.get("cwe") else ""
     lines = [f"**{finding['title']}** (`{place_of(finding)}`{weakness}){doubt}"]
@@ -53,8 +53,8 @@ def describe(finding):
     return [*lines, f"- Sources: {', '.join(finding['sources'])}", ""]
 
 
-def details(findings):
-    lines = []
+def details(findings: list[Finding]) -> list[str]:
+    lines: list[str] = []
     for level in SEVERITIES:
         chosen = [item for item in findings if item["severity"] == level]
         if chosen:
@@ -62,7 +62,7 @@ def details(findings):
     return lines or ["None."]
 
 
-def coverage(result):
+def coverage(result: Result) -> list[str]:
     facts = result["coverage"]
     read = "not recorded" if facts["files_read"] is None else facts["files_read"]
     scanners = ", ".join(f"{scanner['name']} ({words(scanner['status']).lower()})" for scanner in facts["scanners"])
@@ -79,7 +79,7 @@ def coverage(result):
     )
 
 
-def build(result, target):
+def build(result: Result, target: str) -> str:
     findings = result["findings"]
     lines = [
         "# Veteran Audit",

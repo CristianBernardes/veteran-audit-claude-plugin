@@ -1,6 +1,9 @@
 """The optional scanners and how to install each one."""
 
+from __future__ import annotations
+
 import shutil
+from typing import Any
 
 TOOLS = {
     "gitleaks": {
@@ -31,10 +34,14 @@ TOOLS = {
 }
 
 
-def tool_status(system):
+def tool_status(system: str) -> list[dict[str, Any]]:
     status = []
     for name, details in TOOLS.items():
-        entry = {"name": name, "purpose": details["purpose"], "installed": shutil.which(name) is not None}
+        entry: dict[str, Any] = {
+            "name": name,
+            "purpose": details["purpose"],
+            "installed": shutil.which(name) is not None,
+        }
         if not entry["installed"]:
             entry["install"] = details.get(system)
             entry["page"] = details["page"]

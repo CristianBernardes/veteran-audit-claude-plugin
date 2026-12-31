@@ -1,6 +1,16 @@
 """The groups of pillars, and how strong the model that reads each one must be."""
 
-GROUPS = {
+from __future__ import annotations
+
+from typing import TypedDict
+
+
+class Group(TypedDict):
+    level: str
+    pillars: list[str]
+
+
+GROUPS: dict[str, Group] = {
     "architecture": {
         "level": "medium",
         "pillars": ["solid", "design-patterns", "yagni", "separation", "domain", "consistency"],
