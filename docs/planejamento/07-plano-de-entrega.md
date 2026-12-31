@@ -63,11 +63,34 @@ Mesmas condições da fase 3, uma rodada de cada.
 | Claude Code com o plugin, `flawed-shop`, depois da separação | 16 de 17; o outro apareceu só como pergunta | 2min26s | US$ 0,78 |
 | Claude Code com o plugin, `old-payroll` (COBOL e JCL) | 11 de 11, e mais dois que não sabíamos | 2min12s | US$ 0,68 |
 | Só a pasta da skill, adaptador `any`, sem plugin, hooks nem agentes | 17 de 17 | 2min13s | US$ 0,53 |
-| OpenCode com Ollama, modelo local DeepHat 7B | Não começou: o modelo escreve a chamada da ferramenta como texto | - | - |
+| Claude Code com o plugin, `flawed-shop`, versão final da fase | 17 de 17 | 2min40s | US$ 0,85 |
 
-- A prova do adaptador `any` usou um modelo da Anthropic. Mostra que o núcleo não depende do plugin, mas ainda não que outra IA dá conta.
-- Sem subagentes, quem verifica é quem escreveu os achados. O relatório avisa que a verificação não é independente.
-- **Falta:** uma auditoria completa com modelo local que saiba chamar ferramentas.
+### Modelo local (31/12/2026)
+
+OpenCode com Ollama, `flawed-shop`, profundidade padrão, em uma RTX 5090. Relatórios lidos um a um, porque o conferidor automático aceita a linha certa com o problema errado.
+
+| Modelo | Rodada | No relatório | Tempo | Relatório salvo |
+|---|---|---|---|---|
+| DeepHat 7B | 1 | Não começou | - | Não |
+| Qwen3 Coder 30B, antes da correção | 1 | 10 de 17 | 2min19s | Não |
+| | 2 | 8 de 17 | 2min33s | Não |
+| | 3 | 8 de 17 | 2min28s | Não |
+| Qwen3 Coder 30B, depois da correção | 1 | 9 de 17 | 3min21s | Sim |
+| | 2 | Sem relatório válido | 2min41s | Não: escreveu por conta própria na pasta do projeto |
+| | 3 | 9 de 17 | 3min03s | Sim |
+
+O que mudou no núcleo por causa dessas rodadas:
+
+- Cada etapa devolve em `next` a próxima ação, porque o modelo menor pula etapas de um roteiro longo.
+- `merge` e `finish` recusam seguir sem as respostas; `save` recusa relatório que esqueceu um achado; `close` recusa apagar relatório que não foi salvo.
+- O script descobre se está no Claude Code, porque o modelo local respondeu errado.
+
+- **Risco em aberto:** na rodada que escreveu por conta própria, o Git enxergava o relatório, porque a pasta foi criada sem o `.gitignore`. Sem hooks, o script não tem como impedir. A solução proposta é o próprio script montar o rascunho do relatório, na fase 5.
+
+**Conclusão:** modelo local é **experimental**. Encontra cerca de metade, não achou o XSS nem os pedidos sem login, e uma em cada três rodadas não salvou o relatório. Só o código lido pelo modelo fica na máquina: Semgrep, OSV-Scanner e Trivy usam a internet.
+
+- **Configuração necessária no OpenCode:** agente próprio com temperatura 0,2 e instrução de chamar a ferramenta sem texto antes, contexto de 64 mil e permissão de leitura em `/tmp/veteran-audit-*`. Com o agente padrão, o modelo errou o formato da primeira chamada em 7 de 9 tentativas.
+- A prova do adaptador `any` com 17 de 17 usou um modelo da Anthropic, e sem subagentes a verificação não é independente. O relatório avisa.
 
 ### Praticar o que se prega
 

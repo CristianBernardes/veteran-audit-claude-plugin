@@ -2,7 +2,7 @@
 
 > "Não temas, porque eu sou contigo." (Isaías 41:10)
 
-**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 a 3 concluídas; a 4 está em andamento.
+**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 a 4 concluídas, com modelo local em caráter experimental.
 **Data:** 31/12/2026.
 
 Leia nesta ordem:
