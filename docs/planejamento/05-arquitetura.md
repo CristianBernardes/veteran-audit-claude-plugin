@@ -20,6 +20,8 @@
  8. Proteger      script   confirma que o Git ignora o arquivo; apaga a cópia temporária
 ```
 
+Os auditores A a D começam **antes** da etapa 4c, porque o `claude-security` ocupa a sessão até terminar. Ele faz a própria confirmação de custo, e o nosso plugin nunca responde por ela.
+
 ## Quem faz o quê
 
 O critério é o custo do erro: tarefa mecânica vai para script, leitura em volume para o modelo intermediário, julgamento difícil para o mais forte.
@@ -30,7 +32,7 @@ O critério é o custo do erro: tarefa mecânica vai para script, leitura em vol
 | Resumir manifestos, configuração e documentação | `haiku` | Volume alto, julgamento baixo |
 | Auditores A a E | `sonnet` | Lê bastante código com bom julgamento |
 | Refutar achados críticos e altos | `opus` | Poucos itens, erro caro |
-| Visão geral da arquitetura, só na profunda | `fable`, ou `opus` se indisponível | Raciocínio longo sobre o todo |
+| Visão geral da arquitetura, só na profunda | `fable`; se falhar, `opus` | Raciocínio longo sobre o todo |
 | Conversa e relatório | Modelo da sessão | Já tem o contexto e o idioma |
 
 - Usamos os apelidos (`haiku`, `sonnet`, `opus`, `fable`), não versões fixas, para acompanhar os lançamentos.

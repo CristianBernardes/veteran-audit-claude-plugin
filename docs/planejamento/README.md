@@ -2,8 +2,8 @@
 
 > "Não temas, porque eu sou contigo." (Isaías 41:10)
 
-**Estado:** proposta, aguardando aprovação do Cristian. Nenhum código foi escrito.
-**Data:** 31/12/2026. O nome é provisório.
+**Estado:** aprovado pelo Cristian em 31/12/2026. Fase 1 em andamento.
+**Data:** 31/12/2026.
 
 Leia nesta ordem:
 
@@ -13,6 +13,7 @@ Leia nesta ordem:
 4. [Pilares](04-pilares.md): o que o plugin avalia e como decide
 5. [Arquitetura](05-arquitetura.md): fluxo, modelos, economia de tokens e relatório
 6. [Segurança e ética](06-seguranca-e-etica.md): ameaças ao próprio plugin e limites
-7. [Plano de entrega](07-plano-de-entrega.md): fases, testes, riscos e decisões pendentes
+7. [Plano de entrega](07-plano-de-entrega.md): fases, testes, riscos e decisões
+8. [Provas técnicas](08-provas-tecnicas.md): o que foi testado antes de construir
 
-A linguagem dos scripts só aparece no último documento, de propósito: primeiro o problema, depois a ferramenta.
+A linguagem dos scripts só aparece no plano de entrega, de propósito: primeiro o problema, depois a ferramenta.

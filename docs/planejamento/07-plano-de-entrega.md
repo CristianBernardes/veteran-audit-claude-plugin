@@ -13,6 +13,8 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 
 ## Provas técnicas (fase 1)
 
+Resultados em [Provas técnicas](08-provas-tecnicas.md).
+
 1. O nosso comando consegue iniciar o `claude-security` e seguir com os pilares ao mesmo tempo?
 2. Ele avalia uma pasta temporária fora daquela em que a sessão começou? Se não, o que oferecemos para URL?
 3. Os agentes iniciados sem `CLAUDE.md` ignoram também os que estão em subpastas do alvo?
@@ -38,13 +40,13 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 
 ## Por último, a linguagem
 
-**Proposta:** Python 3.9 ou mais novo, só com a biblioteca padrão. É o mesmo requisito do `claude-security`, então quem usa os dois instala uma coisa só. Serve nos três sistemas e não exige compilar nem baixar pacotes.
+**Escolhida:** Python 3.9 ou mais novo, só com a biblioteca padrão. É o mesmo requisito do `claude-security`, então quem usa os dois instala uma coisa só. Serve nos três sistemas e não exige compilar nem baixar pacotes.
 
 **Alternativas:** Node acrescentaria um segundo requisito; shell não atende bem o Windows; Go ou Rust exigiriam distribuir binários.
 
-## Decisões pendentes do Cristian
+## Decisões do Cristian (31/12/2026)
 
-1. **Nome.** "Veteran Audit" é provisório. "Greybeard", "Prumo" e "Plumbline" já têm projetos parecidos no GitHub.
-2. **Escopo da primeira versão:** os itens marcados com **D**.
-3. **Linguagem:** Python.
-4. **Planejamento público?** Publicar estes documentos mostra o método de trabalho.
+1. **Nome:** Veteran Audit.
+2. **Linguagem:** Python 3.9 ou mais novo, só com a biblioteca padrão.
+3. **Planejamento público:** estes documentos são publicados com o plugin.
+4. **Primeira versão:** os itens marcados com **D**.

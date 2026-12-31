@@ -12,7 +12,7 @@
 **Como** quem vai adotar uma biblioteca, **quero** informar a URL, **para** avaliá-la sem baixar nada à mão. *(RF02, RF03, RNF01)*
 
 - **Dado** uma URL HTTPS pública, **então** o projeto é baixado para uma pasta temporária, sem submódulos e sem executar nada dele.
-- **Dado** um repositório privado, **então** o Git usa a credencial que já tenho; o plugin nunca pede token nem senha.
+- **Dado** um repositório privado, **então** o plugin pergunta antes de usar a configuração e a credencial que já tenho no Git; ele nunca pede token nem senha.
 - **Dado** uma URL inválida, com credencial embutida ou de outro protocolo, **então** ela é recusada com o motivo.
 - **Dado** o link de uma página do repositório (depois da primeira versão), **então** a branch indicada nele é usada.
 - **Ao terminar**, a cópia temporária é apagada, inclusive se houver falha.
@@ -42,7 +42,8 @@
 **Como** usuário do `claude-security`, **quero** que os dois trabalhem juntos, **para** ter um relatório só e não pagar duas vezes. *(RF10)*
 
 - **Dado** que ele está instalado e eu aceitei, **então** roda em paralelo com os pilares, e o nosso auditor de segurança não repete a busca.
-- **Dado** que não está instalado, **então** o plugin sugere a instalação e usa o próprio auditor, mais simples.
+- **Dado** que ele pede a própria confirmação de custo, **então** quem responde sou eu.
+- **Dado** que não está instalado, ou que os *Dynamic workflows* estão desligados, **então** o plugin sugere como resolver e usa o próprio auditor, mais simples.
 - **Dado** que ele falhou ou parou, **então** o relatório sai com essa lacuna declarada.
 
 ## H7. Controlar o gasto
