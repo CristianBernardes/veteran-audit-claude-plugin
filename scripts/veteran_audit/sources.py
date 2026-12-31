@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from urllib.request import url2pathname
 
-from common.cli import AuditError
+from veteran_audit.errors import AuditError
 
 SARIF_LEVELS = {"error": "high", "warning": "medium", "note": "low", "none": "low"}
 
@@ -19,10 +19,10 @@ def read_json(text, name):
 
 
 def load_auditor(text, name):
-    findings = read_json(text, name)
+    findings = read_json(text, name)["findings"]
     if not isinstance(findings, list):
         raise AuditError("invalid_findings", f"{name} must hold a list of findings.")
-    source = Path(name).stem
+    source = f"auditor-{Path(name).stem}"
     # An auditor always read the code, so it cannot use `whole_file` to skip the line check.
     ours = {"sources": [source], "whole_file": False}
     return [{**item, **ours} if isinstance(item, dict) else item for item in findings]
@@ -64,6 +64,8 @@ def sarif_finding(result, rule, tool):
     finds_secrets = "gitleaks" in tool
     location = ((result.get("locations") or [{}])[0]).get("physicalLocation", {})
     rule_text = rule.get("shortDescription", {}).get("text") or result.get("ruleId")
+    if "semgrep" in tool:
+        rule_text = str(result.get("ruleId")).rsplit(".", 1)[-1]  # Its descriptions only repeat the whole id.
     return {
         "pillar": "security",
         "severity": sarif_severity(result, rule, default="high" if finds_secrets else "medium"),

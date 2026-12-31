@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from consolidate import consolidate
 from tests.support import FAKE_GITHUB_TOKEN, FolderTest
+from veteran_audit.findings import collect_strengths, consolidate, rate_pillars
 
 
 def finding(**changes):
@@ -33,10 +33,13 @@ class ConsolidateTest(FolderTest):
         for suffix, content in contents:
             self.number += 1
             path = self.root.parent / f"source{self.number}{suffix}"
+            if suffix == ".json":
+                content = {"findings": content}
             text = "\n".join(map(json.dumps, content)) if suffix == ".jsonl" else json.dumps(content)
             path.write_text(text, encoding="utf-8")
             paths.append(path)
-        return consolidate(self.root, paths)
+        files = {path.relative_to(self.root).as_posix() for path in self.root.rglob("*") if path.name != ".env"}
+        return consolidate(self.root, paths, files)
 
     def reasons(self, *findings):
         return [item["reason"] for item in self.run_with((".json", list(findings)))["rejected"]]
@@ -63,6 +66,10 @@ class ConsolidateTest(FolderTest):
             + ["no_explanation", "unknown_severity", "unknown_pillar", "not_an_object"],
         )
 
+    def test_a_file_that_git_ignores_is_not_a_leak(self):
+        self.write(".env", "PASSWORD=x\n")
+        self.assertEqual(self.reasons(finding(file=".env", line=1)), ["not_a_project_file"])
+
     def test_accepts_the_last_line_without_a_line_break(self):
         self.assertEqual(self.reasons(finding(line=6)), [])
 
@@ -75,7 +82,7 @@ class ConsolidateTest(FolderTest):
         self.assertEqual(len(result["findings"]), 1)
         merged = result["findings"][0]
         self.assertEqual((merged["severity"], merged["title"]), ("critical", "SQL injection"))
-        self.assertEqual(merged["sources"], ["claude-security", "source1"])
+        self.assertEqual(merged["sources"], ["auditor-source1", "claude-security"])
 
     def test_never_merges_different_defects_on_the_same_line(self):
         injection = finding(title="Command injection", cwe="CWE-78")
@@ -87,6 +94,23 @@ class ConsolidateTest(FolderTest):
     def test_keeps_two_defects_that_one_source_told_apart(self):
         first, second = finding(line=2, cwe="CWE-89"), finding(line=3, cwe="CWE-89", title="Other")
         self.assertEqual(len(self.run_with((".json", [first, second]))["findings"]), 2)
+
+    def test_two_rules_of_one_tool_on_the_same_line_are_one_defect(self):
+        rules = [finding(title="rule-a", cwe="CWE-502"), finding(title="rule-b", cwe="CWE-502")]
+        self.assertEqual(len(self.run_with((".json", rules))["findings"]), 1)
+
+    def test_one_finding_for_each_vulnerable_package(self):
+        self.write("requirements.txt", "flask==2.0.1\n")
+        text = "Package '{}' is vulnerable to 'CVE-1'."
+        packages = ["flask@2.0.1", "flask@2.0.1", "idna@2.10"]
+        results = [
+            sarif_result("requirements.txt", message={"text": text.format(package)}, level=level)
+            for package, level in zip(packages, ["warning", "error", "note"])
+        ]
+        found = self.run_with((".sarif", sarif("osv-scanner", results)))["findings"]
+        self.assertEqual([item["severity"] for item in found], ["high", "low"])
+        self.assertEqual(found[0]["title"], "flask@2.0.1 has 2 known vulnerabilities")
+        self.assertEqual({item["pillar"] for item in found}, {"dependencies"})
 
     def test_style_never_competes_with_security(self):
         result = self.run_with((".json", [finding(pillar="readability", severity="critical")]))
@@ -116,10 +140,20 @@ class ConsolidateTest(FolderTest):
     def test_a_broken_source_is_an_error_and_not_an_empty_result(self):
         broken = self.root.parent / "broken.json"
         broken.write_text("[{")
-        self.assert_refused("invalid_findings", consolidate, self.root, [broken])
-        self.assert_refused("unreadable_findings", consolidate, self.root, [self.root.parent / "missing.json"])
+        self.assert_refused("invalid_findings", consolidate, self.root, [broken], set())
+        self.assert_refused("unreadable_findings", consolidate, self.root, [self.root.parent / "missing.json"], set())
         self.assert_refused("invalid_findings", self.run_with, (".sarif", {"runs": [{}]}))
         self.assert_refused("invalid_findings", self.run_with, (".jsonl", [["not", "an", "object"]]))
+
+    def test_a_pillar_nobody_examined_is_never_shown_as_good(self):
+        answers = [{"pillars": {"solid": "meets", "dry": "meets", "tests": "excellent", "kiss": "fails"}}, {}]
+        ratings = rate_pillars([*answers, {"pillars": {"kiss": "meets"}}], [finding(pillar="dry", severity="medium")])
+        self.assertEqual((ratings["solid"], ratings["dry"], ratings["kiss"]), ("meets", "partly_meets", "fails"))
+        self.assertEqual((ratings["tests"], ratings["security"]), ("not_assessed", "not_assessed"))
+
+    def test_a_strength_also_needs_a_real_file(self):
+        answers = [{"strengths": [{"file": "app.py", "text": "good"}, {"file": "no.py", "text": "x"}, "text"]}]
+        self.assertEqual(collect_strengths(answers, self.root), [{"file": "app.py", "text": "good"}])
 
 
 if __name__ == "__main__":

@@ -1,23 +1,17 @@
-#!/usr/bin/env python3
-"""Describe a project without a model: languages, size, key files and available tools.
+"""Describes a project without a model: languages, size and key files."""
 
-inventory.py <folder>
-"""
-
-import argparse
 import os
 import platform
 import re
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-from common.cli import AuditError, existing_folder, run
-from common.git import current_commit, find_repository, output_of
-from common.tools import tool_status
+from veteran_audit.errors import AuditError, existing_folder
+from veteran_audit.git import current_commit, find_repository, output_of
+from veteran_audit.tools import tool_status
 
 MAX_FILES = 20_000
 MAX_FILE_BYTES = 1024 * 1024
-MAX_PRIORITY_FILES = 60
 HISTORY_WINDOW = ["--since=1.year", "--max-count=2000"]
 
 LANGUAGES = {
@@ -137,12 +131,8 @@ def features_of(files):
     return found
 
 
-def rank(sources):
-    """Files to read first: sensitive names, then large files that change often."""
-    is_test = FEATURE_PATTERNS["tests"].search
-    candidates = [source for source in sources if not is_test(source["path"])]
-    candidates.sort(key=lambda item: (not item["sensitive"], -(item["changes"] + 1) * item["lines"], item["path"]))
-    return candidates[:MAX_PRIORITY_FILES]
+def is_test(path):
+    return bool(FEATURE_PATTERNS["tests"].search(path))
 
 
 def read_source(folder, relative, changes):
@@ -160,13 +150,14 @@ def read_source(folder, relative, changes):
 
 
 def read_sources(folder, files, changes, versioned):
-    """Return the project's own source files and how many files were left out, by reason."""
-    sources, skipped = [], Counter()
+    """Return the source files, every file that belongs to the project and how many were left out, by reason."""
+    sources, own_files, skipped = [], [], Counter()
     for relative in files:
         reason = reason_to_skip(folder, relative, versioned)
         if reason:
             skipped[reason] += 1
             continue
+        own_files.append(relative)
         try:
             source = read_source(folder, relative, changes)
         except OSError:
@@ -176,7 +167,7 @@ def read_sources(folder, files, changes, versioned):
             skipped["binary"] += 1
         elif source:
             sources.append(source)
-    return sources, dict(skipped)
+    return sources, own_files, dict(skipped)
 
 
 def summarize_languages(sources):
@@ -194,7 +185,7 @@ def inspect(target):
     all_files = list_files(folder, repository)
     files = all_files[:MAX_FILES]
     changes = count_changes(folder, repository)
-    sources, skipped = read_sources(folder, files, changes, versioned=bool(repository))
+    sources, own_files, skipped = read_sources(folder, files, changes, versioned=bool(repository))
     if not sources:
         raise AuditError("no_source_code", "No source code was found in this folder.")
     return {
@@ -211,16 +202,7 @@ def inspect(target):
         "source_lines": sum(source["lines"] for source in sources),
         "languages": summarize_languages(sources),
         "features": features_of(files),
-        "priority": rank(sources),
+        "sources": sources,
+        "project_files": own_files,
         "tools": tool_status(platform.system()),
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder")
-    return inspect(parser.parse_args().folder)
-
-
-if __name__ == "__main__":
-    run(main)

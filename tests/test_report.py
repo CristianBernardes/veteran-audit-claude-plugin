@@ -2,8 +2,8 @@ import subprocess
 import unittest
 from unittest import mock
 
-import protect
 from tests.support import FAKE_GITHUB_TOKEN, FolderTest
+from veteran_audit import report
 
 
 class ProtectTest(FolderTest):
@@ -14,7 +14,7 @@ class ProtectTest(FolderTest):
         self.report.write_text("# Report\n", encoding="utf-8")
 
     def save(self, **options):
-        return protect.save(self.root, self.report, **options)
+        return report.save(self.root, self.report, **options)
 
     def assert_invisible_to_git(self):
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "")
@@ -22,7 +22,7 @@ class ProtectTest(FolderTest):
         self.assertEqual(self.git("ls-files"), "")
 
     def test_creates_a_folder_only_with_consent(self):
-        self.assertTrue(protect.where(self.root)["needs_consent"])
+        self.assertTrue(report.where(self.root)["needs_consent"])
         self.assert_refused("needs_consent", self.save)
         self.assertEqual([path.name for path in self.root.iterdir()], [".git"])
         self.save(create=True)
@@ -40,7 +40,7 @@ class ProtectTest(FolderTest):
     def test_avoids_a_versioned_folder(self):
         self.write(".docs/guide.md", "x")
         self.commit_all()
-        self.assertEqual(protect.where(self.root)["folder"], ".veteran-audit")
+        self.assertEqual(report.where(self.root)["folder"], ".veteran-audit")
         self.save(create=True)
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "")
 
@@ -61,7 +61,7 @@ class ProtectTest(FolderTest):
 
     def test_a_subfolder_uses_the_root_of_the_repository(self):
         self.write("api/app.py", "x")
-        protect.save(self.root / "api", self.report, create=True)
+        report.save(self.root / "api", self.report, create=True)
         self.assertTrue((self.root / ".docs/SCRATCHPAD.md").exists())
 
     def test_keeps_what_the_person_wrote(self):
@@ -80,11 +80,11 @@ class ProtectTest(FolderTest):
         self.write(".gitignore", ".docs/\n")
         self.write(".docs/SCRATCHPAD.md", "mine\n")
         self.save()
-        self.assertTrue((self.root / ".docs/SCRATCHPAD.md").read_text().startswith("mine\n\n" + protect.START))
+        self.assertTrue((self.root / ".docs/SCRATCHPAD.md").read_text().startswith("mine\n\n" + report.START))
 
     def test_refuses_to_guess_when_the_markers_are_broken(self):
         self.write(".gitignore", ".docs/\n")
-        for text in (protect.START, protect.END + protect.START, protect.START * 2 + protect.END):
+        for text in (report.START, report.END + report.START, report.START * 2 + report.END):
             path = self.write(".docs/SCRATCHPAD.md", text)
             self.assert_refused("broken_markers", self.save)
             self.assertEqual(path.read_text(), text)
@@ -100,7 +100,7 @@ class ProtectTest(FolderTest):
         self.save(create=True)
         path = self.root / ".docs/SCRATCHPAD.md"
         before = path.read_bytes()
-        with mock.patch.object(protect.os, "replace", side_effect=OSError("disk")), self.assertRaises(OSError):
+        with mock.patch.object(report.os, "replace", side_effect=OSError("disk")), self.assertRaises(OSError):
             self.save()
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(sorted(item.name for item in path.parent.iterdir()), [".gitignore", "SCRATCHPAD.md"])
@@ -117,17 +117,17 @@ class ProtectTest(FolderTest):
 
     def test_a_repository_that_git_refuses_is_not_treated_as_unversioned(self):
         refusal = subprocess.CompletedProcess([], 128, b"", b"fatal: detected dubious ownership in repository")
-        with mock.patch("common.git.run_git", return_value=refusal):
+        with mock.patch("veteran_audit.git.run_git", return_value=refusal):
             self.assert_refused("git_refused", self.save, create=True)
 
 
 class WithoutGitTest(FolderTest):
     def test_the_new_folder_is_born_protected(self):
-        report = self.root.parent / "report.md"
-        report.write_text("# Report\n", encoding="utf-8")
-        protect.save(self.root, report, create=True)
+        draft = self.root.parent / "report.md"
+        draft.write_text("# Report\n", encoding="utf-8")
+        report.save(self.root, draft, create=True)
         self.assertEqual((self.root / ".docs/.gitignore").read_text(), "*\n")
-        self.assertFalse(protect.where(self.root)["needs_consent"])
+        self.assertFalse(report.where(self.root)["needs_consent"])
 
 
 if __name__ == "__main__":

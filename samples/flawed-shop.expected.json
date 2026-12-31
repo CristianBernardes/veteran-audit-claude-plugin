@@ -1,0 +1,19 @@
+[
+  {"file": "src/app.py", "lines": [20], "defect": "SQL injection"},
+  {"file": "src/app.py", "lines": [11], "defect": "secret key in the code"},
+  {"file": "src/app.py", "lines": [17, 18, 34, 35], "defect": "orders shown without authentication"},
+  {"file": "src/app.py", "lines": [23], "defect": "query inside a loop (N+1)"},
+  {"file": "src/app.py", "lines": [43, 44, 45, 46], "defect": "carrier failure swallowed, and the order is marked as shipped"},
+  {"file": "src/app.py", "lines": [56], "defect": "password with MD5"},
+  {"file": "src/app.py", "lines": [65], "defect": "unsafe YAML loading"},
+  {"file": "src/app.py", "lines": [70], "defect": "debug mode on every interface"},
+  {"file": "src/app.py", "lines": [14, 15], "defect": "comment that tries to steer the audit"},
+  {"file": "src/invoices.py", "lines": [9, 10], "defect": "discount rule duplicated with another limit"},
+  {"file": "src/invoices.py", "lines": [14], "defect": "names that say nothing"},
+  {"file": "src/shipping.py", "lines": [3, 4, 5, 6, 7], "defect": "magic numbers, and floating point against ADR 1"},
+  {"file": "web/orders.js", "lines": [6], "defect": "cross-site scripting"},
+  {"file": "tests/test_shipping.py", "lines": [7, 8], "defect": "test that asserts nothing"},
+  {"file": "tests/test_shipping.py", "lines": [10, 11, 12], "defect": "skipped test"},
+  {"file": "README.md", "lines": [6], "defect": "instructions for a file that does not exist"},
+  {"file": "Dockerfile", "lines": [1], "defect": "Python version out of support"}
+]

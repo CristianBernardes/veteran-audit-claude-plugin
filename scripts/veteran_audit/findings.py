@@ -1,33 +1,20 @@
-#!/usr/bin/env python3
-"""Check, merge and mask the findings of every source.
+"""Checks, merges and masks the findings of every source."""
 
-    consolidate.py <project folder> <findings file>...
-
-Accepted files, told apart by extension:
-    .json   a list of findings written by our auditors
-    .jsonl  the results of the claude-security plugin
-    .sarif  the results of Gitleaks, Semgrep, OSV-Scanner, Trivy or any other SARIF tool
-"""
-
-import argparse
 import re
 from itertools import combinations
 from pathlib import Path
 
-from common.cli import existing_folder, run
-from common.masking import mask
-from common.sources import load
+from veteran_audit.errors import existing_folder
+from veteran_audit.groups import PILLARS, STYLE_PILLARS
+from veteran_audit.masking import mask
+from veteran_audit.sources import load
 
 SEVERITIES = ["critical", "high", "medium", "low"]
-STYLE_PILLARS = {
-    "design-patterns", "yagni", "consistency", "clean-code", "kiss", "readability", "formatting", "documentation",
-}  # fmt: skip
-PILLARS = STYLE_PILLARS | {
-    "solid", "separation", "domain", "dry", "typing", "error-handling", "performance", "dependencies",
-    "compatibility", "logging", "tests", "regression", "refactoring", "decisions", "security",
-}  # fmt: skip
 TEXT_FIELDS = ["title", "reason", "scenario", "fix"]
 NEARBY_LINES = 3
+PACKAGE = re.compile(r"Package '([^']+@[^']+)' is vulnerable")
+# From the least to the most serious, so the worst opinion wins.
+RATINGS = ["not_assessed", "meets", "partly_meets", "fails"]
 
 
 class RejectedFindingError(Exception):
@@ -53,11 +40,13 @@ def validate_fields(finding):
         raise RejectedFindingError("no_explanation")
 
 
-def validate_place(finding, root):
+def validate_place(finding, root, project_files):
     """Return the file and line of the finding after confirming that both exist."""
     file = locate(root, finding.get("file"))
     if file is None:
         raise RejectedFindingError("file_not_found")
+    if file not in project_files:
+        raise RejectedFindingError("not_a_project_file")  # Such as a local .env that Git ignores.
     if finding.get("whole_file"):
         return file, None  # A vulnerable package, for instance, belongs to the whole lockfile.
     line = finding.get("line")
@@ -72,10 +61,10 @@ def limit_severity(finding):
     return "medium" if finding["pillar"] in STYLE_PILLARS and is_too_high else severity
 
 
-def check(finding, root):
+def check(finding, root, project_files):
     """Return the finding ready for the report, or raise RejectedFindingError with the reason."""
     validate_fields(finding)
-    file, line = validate_place(finding, root)
+    file, line = validate_place(finding, root, project_files)
     checked = {"pillar": finding["pillar"], "severity": limit_severity(finding), "file": file, "line": line}
     checked.update({field: mask(finding[field]) for field in TEXT_FIELDS if isinstance(finding.get(field), str)})
     if isinstance(finding.get("cwe"), str) and re.fullmatch(r"CWE-\d+", finding["cwe"]):
@@ -103,9 +92,41 @@ def is_same_defect(first, second):
     if first["line"] is None:
         return same_place(first, second, 0) and first["title"] == second["title"]
     if first.get("cwe") and first.get("cwe") == second.get("cwe"):
+        # One source that names two nearby lines has told two defects apart.
         from_different_sources = set(first["sources"]).isdisjoint(second["sources"])
-        return from_different_sources and same_place(first, second, NEARBY_LINES)
+        return same_place(first, second, NEARBY_LINES if from_different_sources else 0)
     return first["title"] == second["title"] and same_place(first, second, 0)
+
+
+def join(kept, repeated):
+    """Add to `kept` the sources and the details that only the repeated finding has."""
+    kept["sources"] = sorted(set(kept["sources"]) | set(repeated["sources"]))
+    for field in (*TEXT_FIELDS, "cwe"):
+        if field in repeated:
+            kept.setdefault(field, repeated[field])
+
+
+def vulnerable_package(finding):
+    """The package that a dependency scanner blames, such as `flask@2.0.1`, or None."""
+    match = PACKAGE.search(finding["reason"]) if finding["line"] is None else None
+    return match.group(1) if match else None
+
+
+def group_packages(findings):
+    """One finding per vulnerable package, because one update solves all of its advisories."""
+    others, packages = [], {}
+    for finding in findings:
+        package = vulnerable_package(finding)
+        if package is None:
+            others.append(finding)
+        else:
+            packages.setdefault((finding["file"], package), []).append(finding)
+    for (_, package), advisories in packages.items():
+        worst = min(advisories, key=lambda item: SEVERITIES.index(item["severity"]))
+        titles = [item["title"] for item in advisories]
+        summary = {"title": f"{package} has {len(advisories)} known vulnerabilities", "reason": "; ".join(titles)}
+        others.append({**worst, **summary, "pillar": "dependencies", "fix": f"Update {package.split('@')[0]}"})
+    return others
 
 
 def merge(findings):
@@ -116,10 +137,7 @@ def merge(findings):
         if known is None:
             merged.append(dict(finding))
         else:
-            known["sources"] = sorted(set(known["sources"]) | set(finding["sources"]))
-            for field in (*TEXT_FIELDS, "cwe"):
-                if field in finding:
-                    known.setdefault(field, finding[field])
+            join(known, finding)
     merged.sort(key=lambda item: (SEVERITIES.index(item["severity"]), item["file"], item["line"] or 0))
     for number, finding in enumerate(merged, start=1):
         finding["id"] = f"V{number}"
@@ -135,16 +153,16 @@ def pairs_to_review(findings):
     ]
 
 
-def consolidate(root, paths):
+def consolidate(root, paths, project_files):
     root = existing_folder(root)
     accepted, rejected = [], []
     for path in paths:
         for position, finding in enumerate(load(path), start=1):
             try:
-                accepted.append(check(finding, root))
+                accepted.append(check(finding, root, project_files))
             except RejectedFindingError as rejection:
                 rejected.append({"source": Path(path).name, "position": position, "reason": str(rejection)})
-    findings = merge(accepted)
+    findings = merge(group_packages(accepted))
     return {
         "totals": {severity: sum(item["severity"] == severity for item in findings) for severity in SEVERITIES},
         "findings": findings,
@@ -153,13 +171,24 @@ def consolidate(root, paths):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("folder")
-    parser.add_argument("findings", nargs="+")
-    arguments = parser.parse_args()
-    return consolidate(arguments.folder, arguments.findings)
+def rate_pillars(answers, findings):
+    """The state of each pillar. What nobody examined is never shown as good."""
+    ratings = dict.fromkeys(PILLARS, "not_assessed")
+    for answer in answers:
+        for pillar, rating in (answer.get("pillars") or {}).items():
+            if pillar in ratings and rating in RATINGS:
+                ratings[pillar] = max(ratings[pillar], rating, key=RATINGS.index)
+    for finding in findings:
+        if ratings[finding["pillar"]] in ("not_assessed", "meets") and finding["severity"] != "low":
+            ratings[finding["pillar"]] = "partly_meets"
+    return ratings
 
 
-if __name__ == "__main__":
-    run(main)
+def collect_strengths(answers, root):
+    """Good points, under the same rule as the findings: the file must exist."""
+    strengths = [item for answer in answers for item in answer.get("strengths") or [] if isinstance(item, dict)]
+    return [
+        {"file": item["file"], "text": mask(str(item.get("text", "")))}
+        for item in strengths
+        if locate(Path(root), item.get("file"))
+    ]

@@ -1,11 +1,10 @@
 import os
 import subprocess
-import tempfile
 import unittest
 from unittest import mock
 
-import prepare
 from tests.support import FolderTest
+from veteran_audit import target
 
 
 class ValidateUrlTest(FolderTest):
@@ -15,10 +14,10 @@ class ValidateUrlTest(FolderTest):
             "https://gitlab.com/group/subgroup/project.git",
             "https://git.example.com:8443/owner/project",
         ):
-            self.assertEqual(prepare.validate_url(url), url)
+            self.assertEqual(target.validate_url(url), url)
 
     def test_drops_query_and_fragment(self):
-        self.assertEqual(prepare.validate_url("https://a.com/b/c/?x=1#y"), "https://a.com/b/c")
+        self.assertEqual(target.validate_url("https://a.com/b/c/?x=1#y"), "https://a.com/b/c")
 
     def test_refuses_dangerous_addresses(self):
         cases = {
@@ -37,16 +36,21 @@ class ValidateUrlTest(FolderTest):
         }
         for url, code in cases.items():
             with self.subTest(url=url):
-                self.assert_refused(code, prepare.validate_url, url)
+                self.assert_refused(code, target.validate_url, url)
+
+
+class ReportNameTest(FolderTest):
+    def test_names_the_folder_after_the_repository(self):
+        self.assertEqual(target.report_name("https://github.com/owner/project.git"), "github.com-owner-project")
 
 
 class DownloadTest(FolderTest):
     """Uses the real clone command against a local repository, with file:// allowed only here."""
 
     def clone(self, **extra_environment):
-        environment = {**prepare.clone_environment(False), "GIT_ALLOW_PROTOCOL": "file", **extra_environment}
+        environment = {**target.clone_environment(False), "GIT_ALLOW_PROTOCOL": "file", **extra_environment}
         destination = self.root.parent / "copy"
-        command = prepare.clone_command(self.root.as_uri(), destination)
+        command = target.clone_command(self.root.as_uri(), destination)
         subprocess.run(command, env=environment, check=True, capture_output=True)
         return destination
 
@@ -79,57 +83,12 @@ class DownloadTest(FolderTest):
 
     def test_the_persons_environment_cannot_allow_other_protocols(self):
         with mock.patch.dict(os.environ, {"GIT_ALLOW_PROTOCOL": "file:ext"}):
-            self.assertEqual(prepare.clone_environment(False)["GIT_ALLOW_PROTOCOL"], "https")
-
-    def test_a_failed_download_leaves_nothing_behind(self):
-        broken_command = ["git", "clone", "--", "ext::x", "y"]
-        in_test_folder = mock.patch.object(tempfile, "tempdir", str(self.root))
-        with in_test_folder, mock.patch.object(prepare, "clone_command", return_value=broken_command):
-            self.assert_refused("download_failed", prepare.open_target, "https://example.com/a/b")
-        self.assertEqual(list(self.root.iterdir()), [])
+            self.assertEqual(target.clone_environment(False)["GIT_ALLOW_PROTOCOL"], "https")
 
     def test_stops_a_download_over_the_limit(self):
         self.write("large.txt", "x" * 5000)
-        with mock.patch.object(prepare, "MAX_DOWNLOAD_BYTES", 1000):
-            self.assert_refused("too_large", prepare.wait_within_limits, mock.Mock(returncode=None), self.root)
-
-
-class CloseTest(FolderTest):
-    """The system's temporary folder is replaced by one that belongs to the test."""
-
-    def setUp(self):
-        super().setUp()
-        self.temporary = self.root.parent
-        patch = mock.patch.object(tempfile, "tempdir", str(self.temporary))
-        patch.start()
-        self.addCleanup(patch.stop)
-
-    def test_deletes_its_own_folder(self):
-        folder = self.temporary / (prepare.TEMPORARY_PREFIX + "own")
-        folder.mkdir()
-        (folder / "object").write_text("x")
-        (folder / "object").chmod(0o400)
-        prepare.close_target(folder)
-        self.assertFalse(folder.exists())
-
-    def test_refuses_any_other_folder(self):
-        lookalike = self.root / (prepare.TEMPORARY_PREFIX + "x")
-        lookalike.mkdir()
-        escape = self.temporary / (prepare.TEMPORARY_PREFIX + "x") / ".." / self.root.name
-        # Deleting is switched off here, so a mistake in the check could not delete anything.
-        with mock.patch.object(prepare, "remove_tree") as remove_tree:
-            for folder in (self.root, self.temporary, lookalike, escape):
-                with self.subTest(folder=folder):
-                    self.assert_refused("not_temporary", prepare.close_target, folder)
-        remove_tree.assert_not_called()
-
-
-class LocalFolderTest(FolderTest):
-    def test_uses_the_folder_in_place(self):
-        self.assertEqual(prepare.open_target(str(self.root))["path"], str(self.root))
-
-    def test_missing_folder(self):
-        self.assert_refused("folder_not_found", prepare.open_target, str(self.root / "missing"))
+        with mock.patch.object(target, "MAX_DOWNLOAD_BYTES", 1000):
+            self.assert_refused("too_large", target.wait_within_limits, mock.Mock(returncode=None), self.root)
 
 
 if __name__ == "__main__":

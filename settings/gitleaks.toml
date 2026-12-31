@@ -1,0 +1,5 @@
+# Used in place of the audited project's own file, which could hide a leak.
+title = "Veteran Audit"
+
+[extend]
+useDefault = true

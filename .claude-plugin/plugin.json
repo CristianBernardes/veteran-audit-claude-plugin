@@ -1,0 +1,9 @@
+{
+  "name": "veteran-audit",
+  "displayName": "Veteran Audit",
+  "version": "0.1.0",
+  "description": "Audits any codebase, local or from a Git URL, against classic engineering principles and security, with evidence for every finding",
+  "author": { "name": "Cristian Bernardes", "url": "https://github.com/CristianBernardes" },
+  "license": "MIT",
+  "keywords": ["audit", "code-quality", "security", "solid", "clean-code", "technical-debt"]
+}

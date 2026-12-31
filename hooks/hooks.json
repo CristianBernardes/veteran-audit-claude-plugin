@@ -1,0 +1,17 @@
+{
+  "description": "Saves the answers of Veteran Audit's own agents. It does not run for any other agent.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/collect.py\"", "timeout": 15 }]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^veteran-audit:(auditor|verifier)$",
+        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/collect.py\"", "timeout": 15 }]
+      }
+    ]
+  }
+}

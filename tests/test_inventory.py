@@ -1,14 +1,14 @@
 import unittest
 from unittest import mock
 
-import inventory
-from common.tools import tool_status
 from tests.support import FolderTest
+from veteran_audit import inventory
+from veteran_audit.tools import tool_status
 
 
 class InventoryTest(FolderTest):
     def paths(self, result):
-        return [item["path"] for item in result["priority"]]
+        return [item["path"] for item in result["sources"]]
 
     def test_counts_only_the_projects_own_source(self):
         self.write("src/app.py", "a\nb\nc")
@@ -41,20 +41,6 @@ class InventoryTest(FolderTest):
             with self.subTest(versioned=versioned):
                 self.assertEqual(self.paths(inventory.inspect(self.root)), ["app.py"])
 
-    def test_reads_sensitive_then_busy_files_first_and_leaves_tests_out(self):
-        self.git("init", "--quiet")
-        self.write("src/quiet.py", "x\n" * 10)
-        self.write("src/busy.py", "x\n" * 10)
-        self.write("src/login.py", "x\n")
-        self.write("tests/test_login.py", "x\n" * 90)
-        self.commit_all()
-        self.write("src/busy.py", "y\n" * 10)
-        self.commit_all()
-        result = inventory.inspect(self.root)
-        self.assertEqual(self.paths(result), ["src/login.py", "src/busy.py", "src/quiet.py"])
-        self.assertEqual(result["features"]["tests"]["count"], 1)
-        self.assertTrue(result["has_history"])
-
     def test_a_subfolder_is_described_on_its_own(self):
         self.git("init", "--quiet")
         self.write("api/a.py", "x\n")
@@ -62,7 +48,7 @@ class InventoryTest(FolderTest):
         self.commit_all()
         result = inventory.inspect(self.root / "api")
         self.assertEqual(self.paths(result), ["a.py"])
-        self.assertEqual(result["priority"][0]["changes"], 1)
+        self.assertEqual(result["sources"][0]["changes"], 1)
 
     def test_names_with_spaces_and_accents(self):
         self.git("init", "--quiet")
@@ -89,7 +75,7 @@ class InventoryTest(FolderTest):
         self.assert_refused("no_source_code", inventory.inspect, self.root)
 
     def test_suggests_how_to_install_only_what_is_missing(self):
-        with mock.patch("common.tools.shutil.which", lambda name: "/x" if name == "trivy" else None):
+        with mock.patch("veteran_audit.tools.shutil.which", lambda name: "/x" if name == "trivy" else None):
             tools = {tool["name"]: tool for tool in tool_status("Windows")}
         self.assertNotIn("install", tools["trivy"])
         self.assertEqual(tools["gitleaks"]["install"], "winget install Gitleaks.Gitleaks")

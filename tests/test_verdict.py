@@ -1,0 +1,47 @@
+import unittest
+
+from veteran_audit import verdict
+
+
+def finding(identifier, severity="high", **changes):
+    return {"id": identifier, "severity": severity, "file": "a.py", "line": 1, "sources": [identifier], **changes}
+
+
+class VerdictTest(unittest.TestCase):
+    def test_a_refuted_finding_leaves_the_report(self):
+        answer = {"verdicts": [{"id": "V1", "verdict": "refuted", "reason": "r"}, {"id": "V2", "verdict": "confirmed"}]}
+        remaining, refuted = verdict.apply([finding("V1"), finding("V2")], answer)
+        self.assertEqual([item["id"] for item in remaining], ["V2"])
+        self.assertEqual([item["id"] for item in refuted], ["V1"])
+
+    def test_a_serious_finding_without_an_answer_is_marked(self):
+        remaining, _ = verdict.apply([finding("V1"), finding("V2", "low")], {})
+        self.assertEqual([item.get("verdict") for item in remaining], ["not_verified", None])
+
+    def test_joins_what_one_correction_solves(self):
+        findings = [finding("V1", "medium"), finding("V2", "critical")]
+        remaining, _ = verdict.apply(findings, {"same_defect": [["V1", "V2"]]})
+        self.assertEqual([(item["id"], item["sources"]) for item in remaining], [("V2", ["V1", "V2"])])
+
+    def test_ignores_an_answer_that_makes_no_sense(self):
+        answer = {
+            "verdicts": [{"id": "V9", "verdict": "refuted"}, {"id": "V1", "verdict": "maybe", "severity": "low"}],
+            "same_defect": [["V1", "V9"], ["V1", "V1"], [], [["V1"], "V2"], ["V1", "V3"]],
+        }
+        findings = [finding("V1"), finding("V2"), finding("V3", file="other.py")]
+        remaining, refuted = verdict.apply(findings, answer)
+        self.assertEqual([(item["id"], item["severity"]) for item in remaining], [(f"V{n}", "high") for n in (1, 2, 3)])
+        self.assertEqual(refuted, [])
+
+    def test_a_published_advisory_needs_no_second_opinion(self):
+        advisory = finding("V1", line=None)
+        self.assertEqual(verdict.to_verify([advisory], []), [])
+        self.assertNotIn("verdict", verdict.apply([advisory], {})[0][0])
+
+    def test_only_serious_or_doubtful_findings_are_verified(self):
+        findings = [finding("V1"), finding("V2", "medium"), finding("V3", "low")]
+        self.assertEqual([item["id"] for item in verdict.to_verify(findings, [["V1", "V2"]])], ["V1", "V2"])
+
+
+if __name__ == "__main__":
+    unittest.main()

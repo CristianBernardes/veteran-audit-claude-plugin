@@ -1,7 +1,7 @@
 import unittest
 
-from common.masking import mask
 from tests.support import FAKE_AWS_KEY, FAKE_GITHUB_TOKEN
+from veteran_audit.masking import mask
 
 
 class MaskTest(unittest.TestCase):

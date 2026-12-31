@@ -1,21 +1,13 @@
-#!/usr/bin/env python3
-"""Save the report where the audited project's Git never sees it.
+"""Saves the report where the audited project's Git never sees it."""
 
-    protect.py where <folder> [--name <repository name>]
-    protect.py save <folder> <report file> [--name <repository name>] [--create]
-
-`where` only looks. `save` creates a folder only with --create, which needs the person's yes.
-"""
-
-import argparse
 import os
 import re
 import tempfile
 from pathlib import Path
 
-from common.cli import AuditError, existing_folder, run
-from common.git import find_repository, is_ignored
-from common.masking import mask
+from veteran_audit.errors import AuditError, existing_folder
+from veteran_audit.git import find_repository, is_ignored
+from veteran_audit.masking import mask
 
 REPORT_NAME = "SCRATCHPAD.md"
 NOTE_FOLDERS = [".docs", ".notes", ".scratch", ".scratchpad", "notes", "scratch", "docs/private", "docs/local"]
@@ -138,23 +130,3 @@ def save(target, report_file, name=None, create=False):
     existing = read_exactly(path)
     write_atomically(path, replace_section(existing, report))
     return {"report": str(path), "updated": bool(existing), "ignored_by_git": bool(repository)}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    looking = commands.add_parser("where")
-    saving = commands.add_parser("save")
-    for command in (looking, saving):
-        command.add_argument("folder")
-        command.add_argument("--name", help="repository name, for an audit made from a URL")
-    saving.add_argument("report")
-    saving.add_argument("--create", action="store_true", help="create the folder; needs the person's yes")
-    arguments = parser.parse_args()
-    if arguments.command == "where":
-        return where(arguments.folder, arguments.name)
-    return save(arguments.folder, arguments.report, arguments.name, arguments.create)
-
-
-if __name__ == "__main__":
-    run(main)

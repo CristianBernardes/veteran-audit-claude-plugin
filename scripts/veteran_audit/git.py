@@ -4,7 +4,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from common.cli import AuditError
+from veteran_audit.errors import AuditError
 
 NO_PROGRAMS = ["-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false"]
 TIMEOUT_SECONDS = 60

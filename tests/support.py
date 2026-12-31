@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from common.cli import AuditError
+from veteran_audit.errors import AuditError
 
 # Built in pieces so that secret scanners do not mistake the tests for a leak.
 FAKE_GITHUB_TOKEN = "ghp_" + "a1B2" * 9

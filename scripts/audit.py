@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""The steps of an audit, in order. Each one prints JSON for the session.
+
+audit.py start <folder or https URL> [--use-my-git]
+audit.py plan <run> [--depth quick|standard|deep] [--only <group>...] [--partner]
+audit.py scan <run>
+audit.py merge <run> [--partner-results <file.jsonl>]
+audit.py finish <run>
+audit.py save <run> [--create]
+audit.py close <run>
+"""
+
+import argparse
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from veteran_audit import findings, inventory, plan, report, scanners, target, verdict, workspace
+from veteran_audit.errors import AuditError, existing_folder
+from veteran_audit.groups import GROUPS
+from veteran_audit.sources import load
+from veteran_audit.tools import TOOLS
+
+REPORT_DRAFT = "report.md"
+
+
+def start(arguments):
+    """Prepare the target and describe it."""
+    is_remote = target.looks_remote(arguments.target)
+    project = None if is_remote else existing_folder(arguments.target)
+    run = workspace.create()
+    try:
+        name = None
+        if is_remote:
+            project = run / "repository"
+            target.fetch(arguments.target, project, arguments.use_my_git)
+            name = target.report_name(arguments.target)
+        description = inventory.inspect(project)
+        # The report of a downloaded repository stays with the person, not in the temporary copy.
+        report_root = Path.cwd() if is_remote else project
+        place = report.where(report_root, name)
+        state = {"project": str(project), "report_root": str(report_root), "report_name": name}
+        workspace.write_json(run / workspace.STATE, state)
+        workspace.write_json(run / "inventory.json", description)
+    except BaseException:
+        workspace.close(run)
+        raise
+    summary = {key: value for key, value in description.items() if key not in ("sources", "features", "project_files")}
+    counts = {name: feature["count"] for name, feature in description["features"].items()}
+    return {"run": str(run), **summary, "features": counts, "report": place}
+
+
+def make_plan(arguments):
+    """Look for secrets first, so that no auditor reads a file that has one, then assign the files."""
+    run = workspace.find(arguments.run)
+    description = workspace.read_json(run / "inventory.json")
+    project = Path(description["path"])
+    secret_scan = scanners.run_scanner("gitleaks", project, run / "scans")
+    secret_files = set()
+    if secret_scan["status"] == "done":
+        found = load(run / "scans" / "gitleaks.sarif")
+        secret_files = {findings.locate(project, item["file"]) for item in found} - {None}
+    options = plan.PlanOptions(arguments.depth, arguments.only, arguments.partner, secret_files)
+    result = plan.make_plan(run, description, options)
+    coverage = {
+        "depth": arguments.depth,
+        "source_files": description["source_files"],
+        "files_planned": result["files_planned"],
+        "files_with_secrets_not_read": sorted(secret_files),
+        "scanners": [secret_scan],
+    }
+    workspace.write_json(run / "plan.json", {**result, "coverage": coverage})
+    return {**result, "coverage": coverage}
+
+
+def scan(arguments):
+    """Run the slower scanners, while the auditors read."""
+    run = workspace.find(arguments.run)
+    project = Path(workspace.read_json(run / "inventory.json")["path"])
+    names = [name for name in TOOLS if name != "gitleaks"]
+    with ThreadPoolExecutor() as pool:
+        results = list(pool.map(lambda name: scanners.run_scanner(name, project, run / "scans"), names))
+    workspace.write_json(run / "scan.json", results)
+    return {"scanners": results}
+
+
+def merge(arguments):
+    """Join every source and prepare the serious findings for the verifier."""
+    run = workspace.find(arguments.run)
+    description = workspace.read_json(run / "inventory.json")
+    paths = sorted((run / "findings").glob("*.json")) + sorted((run / "scans").glob("*.sarif"))
+    if arguments.partner_results:
+        paths.append(Path(arguments.partner_results))
+    merged = findings.consolidate(description["path"], paths, set(description["project_files"]))
+    review = verdict.to_verify(merged["findings"], merged["possible_duplicates"])
+    workspace.write_json(run / "merged.json", merged)
+    workspace.write_json(
+        run / "review.json",
+        {
+            "run": str(run),
+            "project": description["path"],
+            "findings": review,
+            "possible_duplicates": merged["possible_duplicates"],
+        },
+    )
+    return {
+        "totals": merged["totals"],
+        "to_verify": len(review),
+        "review_file": str(run / "review.json"),
+        "missing_answers": missing_answers(run),
+        "rejected": merged["rejected"],
+    }
+
+
+def missing_answers(run):
+    names = [assignment["name"] for assignment in workspace.read_json(run / "plan.json")["assignments"]]
+    return [name for name in names if not (run / "findings" / f"{name}.json").is_file()]
+
+
+def finish(arguments):
+    """Apply the verdicts and give the session everything the report needs."""
+    run = workspace.find(arguments.run)
+    description = workspace.read_json(run / "inventory.json")
+    planned = workspace.read_json(run / "plan.json")
+    merged = workspace.read_json(run / "merged.json")
+    verdict_file = run / "verdict.json"
+    answer = workspace.read_json(verdict_file) if verdict_file.is_file() else {}
+    remaining, refuted = verdict.apply(merged["findings"], answer)
+    coverage = planned["coverage"]
+    if (run / "scan.json").is_file():
+        coverage["scanners"] += workspace.read_json(run / "scan.json")
+    answers = [workspace.read_json(path) for path in sorted((run / "findings").glob("*.json"))]
+    return {
+        "commit": description["commit"],
+        "findings": remaining,
+        "refuted": len(refuted),
+        "rejected": len(merged["rejected"]),
+        "pillars": findings.rate_pillars(answers, remaining),
+        "strengths": findings.collect_strengths(answers, description["path"]),
+        "coverage": {**coverage, "missing_answers": missing_answers(run)},
+        "write_report_to": str(run / REPORT_DRAFT),
+    }
+
+
+def save(arguments):
+    run = workspace.find(arguments.run)
+    state = workspace.read_json(run / workspace.STATE)
+    return report.save(state["report_root"], run / REPORT_DRAFT, state["report_name"], arguments.create)
+
+
+def close(arguments):
+    return workspace.close(arguments.run)
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def add_step(name, action, first_argument="run"):
+        step = commands.add_parser(name)
+        step.add_argument(first_argument)
+        step.set_defaults(action=action)
+        return step
+
+    starting = add_step("start", start, "target")
+    starting.add_argument("--use-my-git", action="store_true", help="use your Git settings and credential")
+    planning = add_step("plan", make_plan)
+    planning.add_argument("--depth", default="standard", choices=list(plan.DEPTHS))
+    planning.add_argument("--only", nargs="+", choices=list(GROUPS))
+    planning.add_argument("--partner", action="store_true", help="claude-security covers the security group")
+    add_step("scan", scan)
+    add_step("merge", merge).add_argument("--partner-results")
+    add_step("finish", finish)
+    add_step("save", save).add_argument("--create", action="store_true", help="needs the person's yes")
+    add_step("close", close)
+    return parser.parse_args()
+
+
+def main():
+    if sys.version_info < (3, 9):  # noqa: UP036 - the person may run an older Python
+        sys.exit("Veteran Audit needs Python 3.9 or later.")
+    arguments = parse_arguments()
+    try:
+        result = arguments.action(arguments)
+    except AuditError as error:
+        # ASCII output, so a Windows console with a legacy code page cannot fail on it.
+        print(json.dumps({"error": error.code, "message": str(error)}))
+        sys.exit(2)
+    print(json.dumps(result, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

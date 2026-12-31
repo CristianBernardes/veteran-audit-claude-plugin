@@ -1,27 +1,16 @@
-#!/usr/bin/env python3
-"""Validate the audit target and, for a URL, download it without running anything from it.
+"""Validates the audit target and downloads it, when it is a URL, without running anything from it."""
 
-prepare.py open <folder or https URL> [--use-my-git]
-prepare.py close <temporary folder>
-"""
-
-import argparse
 import contextlib
 import os
 import re
-import shutil
-import stat
 import subprocess
-import sys
 import tempfile
 import time
-from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from common.cli import AuditError, existing_folder, run
-from common.git import clean_environment, current_commit, decode
+from veteran_audit.errors import AuditError
+from veteran_audit.git import clean_environment, current_commit, decode
 
-TEMPORARY_PREFIX = "veteran-audit-"
 MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024
 MAX_DOWNLOAD_SECONDS = 300
 PAGE_MARKERS = ("/tree/", "/blob/", "/commit/", "/pull/", "/-/", "/src/branch/", "/src/commit/")
@@ -129,62 +118,16 @@ def download(url, destination, use_my_git):
             raise AuditError("download_failed", decode(messages.read()).strip()[-500:])
 
 
-def open_target(target, use_my_git=False):
-    if not looks_remote(target):
-        return {"path": str(existing_folder(target)), "temporary": None, "source": "folder"}
-
-    url = validate_url(target)
-    temporary = Path(tempfile.mkdtemp(prefix=TEMPORARY_PREFIX))
-    try:
-        repository = temporary / "repository"
-        download(url, repository, use_my_git)
-        commit = current_commit(repository)
-        if commit is None:
-            raise AuditError("empty_repository", "The repository has no commits.")
-    except BaseException:
-        close_target(temporary)
-        raise
-    return {"path": str(repository), "temporary": str(temporary), "source": url, "commit": commit}
+def fetch(url, destination, use_my_git=False):
+    """Download the repository and return its commit."""
+    download(validate_url(url), destination, use_my_git)
+    commit = current_commit(destination)
+    if commit is None:
+        raise AuditError("empty_repository", "The repository has no commits.")
+    return commit
 
 
-def close_target(folder):
-    """Delete a folder created by `open_target`, and refuse any other."""
-    folder = Path(folder)
-    is_ours = (
-        folder.name.startswith(TEMPORARY_PREFIX)
-        and not folder.is_symlink()
-        and folder.parent.resolve() == Path(tempfile.gettempdir()).resolve()
-    )
-    if not is_ours:
-        raise AuditError("not_temporary", "This folder was not created by Veteran Audit.")
-    if folder.exists():
-        remove_tree(folder)
-    return {"closed": str(folder)}
-
-
-def remove_tree(folder):
-    def make_writable_and_retry(function, path, _):
-        # Git marks its objects as read-only, and Windows does not delete those.
-        os.chmod(path, stat.S_IWRITE)
-        function(path)
-
-    handler = "onexc" if sys.version_info >= (3, 12) else "onerror"
-    shutil.rmtree(folder, **{handler: make_writable_and_retry})
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    commands = parser.add_subparsers(dest="command", required=True)
-    opening = commands.add_parser("open")
-    opening.add_argument("target")
-    opening.add_argument("--use-my-git", action="store_true", help="use your Git settings and credential")
-    closing = commands.add_parser("close")
-    closing.add_argument("folder")
-    arguments = parser.parse_args()
-    if arguments.command == "open":
-        return open_target(arguments.target, arguments.use_my_git)
-    return close_target(arguments.folder)
-
-
-if __name__ == "__main__":
-    run(main)
+def report_name(url):
+    """A name for the report's folder, such as github.com-owner-project."""
+    parts = urlsplit(url)
+    return f"{parts.hostname}{parts.path}".removesuffix(".git").replace("/", "-")
