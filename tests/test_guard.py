@@ -35,11 +35,6 @@ class GuardTest(FolderTest):
         run = self.open_audit()
         instructions = [run / "assignments/code.md", run / "assignments/verifier.md"]
         for path in ("src/app.py", self.root / "src/app.py", *instructions):
-            "src/app.py",
-            self.root / "src/app.py",
-            run / "assignments/code.md",
-            run / "assignments/verifier.md",
-        ):
             self.assertEqual(self.judge(file_path=str(path)), "allow")
         self.assertEqual(self.judge("Grep", pattern="password"), "allow")
         self.assertEqual(self.judge("Glob", pattern="**/*.py"), "allow")

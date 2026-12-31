@@ -1,6 +1,6 @@
 [
   {"file": "PAYROLL.CBL", "lines": [37, 38], "defect": "nobody checks the status after opening the files"},
-  {"file": "PAYROLL.CBL", "lines": [59], "defect": "nobody checks the status after writing the payment"},
+  {"file": "PAYROLL.CBL", "lines": [58], "defect": "nobody checks the status after writing the payment"},
   {"file": "PAYROLL.CBL", "lines": [57, 24], "defect": "amount cut when moved to a smaller field"},
   {"file": "PAYROLL.CBL", "lines": [49], "defect": "division by zero days without ON SIZE ERROR"},
   {"file": "PAYROLL.CBL", "lines": [30], "defect": "password in the code"},
