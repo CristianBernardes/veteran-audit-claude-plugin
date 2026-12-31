@@ -81,6 +81,8 @@ OpenCode com Ollama, `flawed-shop`, profundidade padrão, em uma RTX 5090. Relat
 | Qwen3 Coder 30B, com o rascunho feito pelo script | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
 | | 2 | Sem relatório | 3min15s | Não: pulou o verificador e parou |
 | | 3 | 5 de 17 | 2min45s | Sim, mas depois escreveu por cima do arquivo |
+| Qwen3 Coder 30B, depois da varredura de segurança (`1e12832`) | 1 | 10 de 17, um em parte | 2min36s | Sim, em inglês |
+| | 2 | 11 de 17, dois em parte | 2min46s | Sim, mas escreveu de novo por cima do arquivo |
 
 O que mudou no núcleo por causa dessas rodadas:
 
