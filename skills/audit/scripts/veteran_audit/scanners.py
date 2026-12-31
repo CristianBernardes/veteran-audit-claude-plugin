@@ -55,6 +55,8 @@ def run_scanner(name: str, folder: Path, scans: Path) -> ScannerResult:
     except subprocess.TimeoutExpired:
         output.unlink(missing_ok=True)
         return {"name": name, "status": "timeout"}
+    except OSError as error:
+        return {"name": name, "status": "failed", "message": str(error)}  # Installed, but broken.
     if result.returncode in NOTHING_TO_SCAN.get(name, set()):
         return {"name": name, "status": "nothing_to_scan"}
     if result.returncode not in {0} | FOUND_PROBLEMS.get(name, set()) or not output.is_file():

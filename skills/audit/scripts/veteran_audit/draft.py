@@ -65,6 +65,7 @@ def details(findings: list[Finding]) -> list[str]:
 def coverage(result: Result) -> list[str]:
     facts = result["coverage"]
     read = "not recorded" if facts["files_read"] is None else facts["files_read"]
+    exclusions = ", ".join(facts["excluded_by_the_project"]) or "none"
     scanners = ", ".join(f"{scanner['name']} ({words(scanner['status']).lower()})" for scanner in facts["scanners"])
     return bullets(
         [
@@ -72,6 +73,7 @@ def coverage(result: Result) -> list[str]:
             f"Source files: {facts['source_files']}, planned: {facts['files_planned']}, read: {read}",
             f"Reading limits: {words(facts['reading_limits']).lower()}",
             f"Files left out because they hold secrets: {len(facts['files_with_secrets_not_read'])}",
+            f"Files where the project tells scanners what to ignore: {exclusions}",
             f"Scanners: {scanners or 'none'}",
             f"Missing answers: {', '.join(facts['missing_answers']) or 'none'}",
             f"Findings refuted: {result['refuted']}, rejected: {result['rejected']}",

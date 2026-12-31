@@ -23,6 +23,7 @@ class Finding(Place, total=False):
     scenario: str
     fix: str
     cwe: str
+    package: str
     sources: list[str]
     verdict: str
     verdict_reason: str
@@ -102,6 +103,7 @@ class Coverage(TypedDict, total=False):
     files_with_secrets_not_read: list[str]
     scanners: list[ScannerResult]
     reading_limits: str
+    excluded_by_the_project: list[str]
     missing_answers: list[str]
 
 

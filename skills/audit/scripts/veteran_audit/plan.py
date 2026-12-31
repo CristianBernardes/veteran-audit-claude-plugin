@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,7 @@ DEPTHS = {
 # A model with little context reads the same code in more and shorter assignments.
 SMALL = {"files": 8, "lines": 1000}
 LONG_FILE_LINES = 1000
+QUICK_SAMPLE = 5
 OLDER_LANGUAGES = {
     "ABAP", "Ada", "COBOL", "Fortran", "Informix 4GL", "JCL", "Pascal", "PL/I", "Progress", "REXX", "RPG", "xBase",
 }  # fmt: skip
@@ -66,6 +68,12 @@ def files_for(group: str, inventory: Inventory, excluded: Collection[str]) -> Se
     return program
 
 
+def main_files(groups: list[str], inventory: Inventory, excluded: Collection[str]) -> Sequence[ListedFile]:
+    """What the only auditor of the quick depth reads: the riskiest code and a sample of tests and documents."""
+    sample = files_for("confidence", inventory, excluded)[:QUICK_SAMPLE] if "confidence" in groups else []
+    return [*sample, *files_for("security", inventory, excluded)]
+
+
 def feature_examples(inventory: Inventory) -> list[str]:
     paths = [path for name in CONFIDENCE_FEATURES for path in inventory["features"][name]["examples"]]
     return list(dict.fromkeys(paths))
@@ -98,7 +106,7 @@ def limits_for(options: PlanOptions) -> dict[str, int]:
     limits = DEPTHS[options.depth]
     if not options.small:
         return limits
-    return {**SMALL, "batches": limits["batches"] * limits["lines"] // SMALL["lines"]}
+    return {**SMALL, "batches": math.ceil(limits["batches"] * limits["lines"] / SMALL["lines"])}
 
 
 def read_text(folder: Path, name: str) -> str:
@@ -178,7 +186,7 @@ def make_plan(run: Path, inventory: Inventory, options: PlanOptions) -> Plan:
             assign(name if len(batches) == 1 else f"{name}-{number}", covered_groups, level, batch)
 
     if options.depth == "quick" and groups:
-        assign_batches("general", groups, "medium", files_for("security", inventory, options.excluded))
+        assign_batches("general", groups, "medium", main_files(groups, inventory, options.excluded))
     else:
         for group in groups:
             files = files_for(group, inventory, options.excluded)

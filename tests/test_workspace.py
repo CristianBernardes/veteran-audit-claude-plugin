@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -37,6 +38,20 @@ class WorkspaceTest(FolderTest):
                 with self.subTest(folder=folder):
                     self.assert_refused("not_an_audit", workspace.close, folder)
         remove_tree.assert_not_called()
+
+    @unittest.skipUnless(hasattr(os, "getuid"), "Windows has no owner to compare")
+    def test_refuses_a_folder_that_another_user_could_have_made(self):
+        run = workspace.create()
+        with mock.patch.object(workspace.os, "getuid", return_value=os.getuid() + 1):
+            self.assert_refused("not_an_audit", workspace.find, run)
+        run.chmod(0o777)
+        self.assert_refused("not_an_audit", workspace.find, run)
+
+    def test_refuses_a_false_audit_inside_a_project(self):
+        false = self.root / (workspace.PREFIX + "false")
+        false.mkdir(mode=0o700)
+        (false / workspace.MARKER).touch()
+        self.assert_refused("not_an_audit", workspace.find, false)
 
     def test_refuses_a_link_to_an_audit(self):
         link = self.temporary / (workspace.PREFIX + "link")

@@ -45,7 +45,10 @@ class GuardTest(FolderTest):
             with self.subTest(path=path):
                 self.assertEqual(self.judge(file_path=str(path)), "deny")
         self.assertEqual(self.judge("Grep", pattern="x", path=str(self.outside)), "deny")
-        self.assertEqual(self.judge("Glob", pattern="../*.key"), "deny")
+        for pattern in ("../*.key", "*/../../*.key", "{/etc,src}/*", "{src,../..}/*"):
+            with self.subTest(pattern=pattern):
+                self.assertEqual(self.judge("Glob", pattern=pattern), "deny")
+        self.assertEqual(self.judge("Glob", pattern="src/{app,leak}.py"), "allow")
         self.assertEqual(self.judge("Glob", pattern=f"{self.outside.as_posix()}/*.key"), "deny")
 
     def test_a_link_does_not_open_a_way_out(self):
@@ -56,6 +59,21 @@ class GuardTest(FolderTest):
     def test_a_file_with_a_secret_is_closed(self):
         self.open_audit()
         self.assertEqual(self.judge(file_path="src/leak.py"), "deny")
+        for path in ("", "src", "src/leak.py"):
+            with self.subTest(path=path):
+                self.assertEqual(self.judge("Grep", pattern="key", path=path, output_mode="content"), "deny")
+                self.assertEqual(self.judge("Grep", pattern="key", path=path), "allow")
+        self.assertEqual(self.judge("Grep", pattern="x", path="src/app.py", output_mode="content"), "allow")
+
+    def test_an_interrupted_audit_does_not_open_a_secret(self):
+        runs = [self.open_audit(), self.open_audit()]
+        for forgotten in runs:
+            with self.subTest(forgotten=forgotten):
+                plan = forgotten / workspace.PLAN
+                kept = plan.read_text()
+                workspace.write_json(plan, {"coverage": {"files_with_secrets_not_read": []}})
+                self.assertEqual(self.judge(file_path="src/leak.py"), "deny")
+                plan.write_text(kept)
 
     def test_records_only_what_was_read(self):
         run = self.open_audit()

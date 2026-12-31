@@ -63,7 +63,7 @@ If `finish` printed `next`, the report already exists: save it, then translate a
 4. **Plan**: the order to fix. First what is exploitable or loses data, then the quick ones, then the refactorings. Each defect in behavior starts with a test that fails because of it.
 5. **Strengths**.
 6. **Not proven**: the `set_aside` items, as questions for the team, never as defects. Leave the section out when there are none.
-7. **Coverage**: depth, how many files were read (`files_read`; when it is null, say how many were planned and that the reading was not recorded) out of the project's source files, whether the reading limits were enforced or only requested, files left out because they hold secrets, scanners that did not run, missing answers, and how many findings were refuted or rejected.
+7. **Coverage**: depth, how many files were read (`files_read`; when it is null, say how many were planned and that the reading was not recorded) out of the project's source files, whether the reading limits were enforced or only requested, files left out because they hold secrets, files in `excluded_by_the_project` (there the project tells the scanners what to ignore, so a finding may be hidden), scanners that did not run, missing answers, and how many findings were refuted or rejected.
 8. **Identification**: date, commit and target.
 
 Run `AUDIT save "<run>"`, with `--create` only if the person agreed to the folder. It refuses a report that forgot a finding: write every place as `file:line`. Then, always, `AUDIT close "<run>"`, even when an earlier step failed. It refuses to delete a report that was not saved: add `--discard` only if the person refused the folder or the report cannot be saved, and show them the report first.

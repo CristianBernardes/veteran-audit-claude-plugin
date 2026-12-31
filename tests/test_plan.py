@@ -20,6 +20,14 @@ class PlanTest(FolderTest):
     def text_of(self, assignment):
         return (self.run_folder / "assignments" / f"{assignment}.md").read_text(encoding="utf-8")
 
+    def test_the_quick_auditor_also_sees_tests(self):
+        self.write("src/app.py", "x\n")
+        self.write("tests/test_app.py", "x\n")
+        self.plan(depth="quick")
+        self.assertIn("tests/test_app.py", self.text_of("general"))
+        self.plan(depth="quick", only=["security"])
+        self.assertNotIn("tests/test_app.py", self.text_of("general"))
+
     def test_each_group_reads_what_matters_to_it_first(self):
         self.write("src/quiet.py", "x\n" * 10)
         self.write("src/busy.py", "x\n" * 10)

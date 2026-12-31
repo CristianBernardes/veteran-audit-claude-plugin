@@ -44,7 +44,7 @@ def choose_folder(project: str | Path) -> tuple[Path, Path | None, Path, bool]:
     target = existing_folder(project)
     repository = find_repository(target)
     root = repository or target
-    for name in NOTE_FOLDERS:
+    for name in dict.fromkeys([*NOTE_FOLDERS, *NEW_FOLDERS]):
         if is_protected(root / name, root, repository):
             return root, repository, root / name, True
     for name in NEW_FOLDERS:
@@ -115,8 +115,8 @@ def write_atomically(path: Path, text: str) -> None:
 def place_of(finding: Finding) -> str:
     if finding["line"]:
         return f"{finding['file']}:{finding['line']}"
-    # A published advisory has no line, and its title starts with `package@version`.
-    return finding["title"].split("@")[0]
+    # A published advisory has no line: what locates it is the package.
+    return finding.get("package") or finding["file"]
 
 
 def read_report(path: Path) -> str:
@@ -139,8 +139,8 @@ def require_findings(report_file: Path, findings: list[Finding]) -> None:
 
 
 def is_cited(finding: Finding, text: str) -> bool:
-    # Line 2 must not count as mentioned because line 20 is.
-    return re.search(re.escape(place_of(finding)) + r"(?!\d)", text) is not None
+    # Line 2 must not count as mentioned because line 20 is, nor `a.py` because `data.py` is.
+    return re.search(r"(?<![\w./-])" + re.escape(place_of(finding)) + r"(?!\d)", text) is not None
 
 
 def save(target: str | Path, report_file: Path, name: str | None = None, create: bool = False) -> dict[str, Any]:

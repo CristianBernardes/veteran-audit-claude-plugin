@@ -2,23 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from veteran_audit.contracts import Answer, Finding
 from veteran_audit.findings import join
+from veteran_audit.masking import mask
 from veteran_audit.severity import SERIOUS, SEVERITIES, limited, rank
 
 VERDICTS = {"confirmed", "refuted", "uncertain"}
 
 
-def to_verify(findings: list[Finding], pairs: list[list[str]]) -> list[Finding]:
+def to_verify(findings: list[Finding], pairs: list[list[str]], secret_files: Collection[str] = ()) -> list[Finding]:
     """Findings that a second agent must read: the serious ones and the possible repetitions.
 
     A published advisory has no line: it is a fact about a version, and there is no code to read.
+    No agent opens a file that holds a secret, so what is in it stays declared as not verified.
     """
     in_a_pair = {identifier for pair in pairs for identifier in pair}
     return [
         item
         for item in findings
-        if item["line"] is not None and (item["severity"] in SERIOUS or item["id"] in in_a_pair)
+        if item["line"] is not None
+        and item["file"] not in secret_files
+        and (item["severity"] in SERIOUS or item["id"] in in_a_pair)
     ]
 
 
@@ -30,12 +36,12 @@ def apply(findings: list[Finding], answer: Answer) -> tuple[list[Finding], list[
         if item is None or verdict.get("verdict") not in VERDICTS:
             continue
         item["verdict"] = verdict["verdict"]
-        item["verdict_reason"] = str(verdict.get("reason", ""))
+        item["verdict_reason"] = mask(str(verdict.get("reason", "")))
         if verdict.get("severity") in SEVERITIES:
             item["severity"] = limited(verdict["severity"], item["pillar"])
     refuted = [item for item in by_id.values() if item.get("verdict") == "refuted"]
     remaining = {item["id"]: item for item in by_id.values() if item.get("verdict") != "refuted"}
-    for pair in filter(None, answer.get("same_defect", [])):
+    for pair in filter(None, answer.get("same_defect") or []):
         merge_pair(remaining, pair)
     for item in remaining.values():
         if item["severity"] in SERIOUS and item["line"] is not None:

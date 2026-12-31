@@ -17,6 +17,7 @@ class DraftTest(unittest.TestCase):
             "files_read": None,
             "reading_limits": "only_requested",
             "files_with_secrets_not_read": [],
+            "excluded_by_the_project": [".gitleaksignore"],
             "scanners": [{"name": "trivy", "status": "not_installed"}],
             "missing_answers": [],
         }
@@ -35,6 +36,7 @@ class DraftTest(unittest.TestCase):
     def test_never_claims_what_was_not_measured(self):
         text = self.build()
         self.assertIn("read: not recorded", text)
+        self.assertIn("what to ignore: .gitleaksignore", text)
         self.assertIn("trivy (not installed)", text)
 
     def test_repeated_remarks_appear_once(self):

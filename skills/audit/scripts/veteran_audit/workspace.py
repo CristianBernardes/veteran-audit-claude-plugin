@@ -41,16 +41,25 @@ def create() -> Path:
 def find(path: str | Path) -> Path:
     """Return the audit folder after confirming that `create` made it."""
     folder = Path(path)
-    if not folder.name.startswith(PREFIX) or folder.is_symlink() or not (folder / MARKER).is_file():
+    is_ours = folder.name.startswith(PREFIX) and not folder.is_symlink() and (folder / MARKER).is_file()
+    if not is_ours or not is_private(folder):
         raise AuditError("not_an_audit", "This folder was not created by Veteran Audit.")
+    if folder.resolve().parent != Path(tempfile.gettempdir()).resolve():
+        raise AuditError("not_an_audit", "This folder is not in the system's temporary folder.")
     return folder.resolve()
+
+
+def is_private(folder: Path) -> bool:
+    """Another user of the machine could leave a folder with our name, to open other paths to the agents."""
+    if not hasattr(os, "getuid"):
+        return True  # Windows gives each user a temporary folder.
+    details = folder.stat()
+    return details.st_uid == os.getuid() and not details.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
 
 
 def close(path: str | Path) -> Path:
     """Delete the audit folder, and refuse any other."""
     folder = find(path)
-    if folder.parent != Path(tempfile.gettempdir()).resolve():
-        raise AuditError("not_an_audit", "This folder is not in the system's temporary folder.")
     remove_tree(folder)
     return folder
 

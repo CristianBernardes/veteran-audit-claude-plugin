@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 
 from veteran_audit.contracts import Answer, Finding, Note
@@ -26,11 +27,11 @@ def rate_pillars(answers: list[Answer], findings: list[Finding]) -> dict[str, st
     return ratings
 
 
-def collect_notes(answers: list[Answer], root: str | Path, field: str) -> list[Note]:
-    """Strengths or doubts, under the same rule as the findings: the file must exist."""
+def collect_notes(answers: list[Answer], root: str | Path, field: str, project_files: Collection[str]) -> list[Note]:
+    """Strengths or doubts, under the same rule as the findings: the file must exist and belong to the project."""
     notes = [item for answer in answers for item in answer.get(field) or [] if isinstance(item, dict)]
     return [
         {"file": item["file"], "text": mask(str(item.get("text", "")))}
         for item in notes
-        if locate(Path(root), item.get("file"))
+        if locate(Path(root), item.get("file")) in project_files
     ]

@@ -3,6 +3,9 @@ import unittest
 from tests.support import FAKE_AWS_KEY, FAKE_GITHUB_TOKEN
 from veteran_audit.masking import mask
 
+# Built in pieces so that secret scanners do not mistake the test for a leak.
+KEY = "PRIVATE " + "KEY-----"
+
 
 class MaskTest(unittest.TestCase):
     def test_hides_credentials(self):
@@ -14,8 +17,8 @@ class MaskTest(unittest.TestCase):
             f'"api_key": "{secret}"',
             f"contraseña: '{secret}'",
             f"postgres://admin:{secret}@db.example.com/shop",
-            f"-----BEGIN RSA PRIVATE KEY-----\n{secret}\n-----END RSA PRIVATE KEY-----",
-            f"-----BEGIN PRIVATE KEY-----\n{secret} (cut in the middle)",
+            f"-----BEGIN RSA {KEY}\n{secret}\n-----END RSA {KEY}",
+            f"-----BEGIN {KEY}\n{secret} (cut in the middle)",
         ]
         for text in texts:
             with self.subTest(text=text):

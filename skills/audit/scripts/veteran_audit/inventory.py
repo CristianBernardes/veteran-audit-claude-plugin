@@ -47,12 +47,16 @@ FEATURES = {
     r"|\.clang-format|\.pre-commit-config\.yaml)$",
     "documentation": r"(^|/)(README|CONTRIBUTING|SECURITY|ARCHITECTURE|CHANGELOG)[^/]*$",
     "decisions": r"(^|/)(adrs?|rfcs?|decisions|decisoes)/[^/]+$",
+    # Lists of what the scanners must not report, written by the project under audit.
+    "scanner_exclusions": r"(^|/)\.(gitleaks|semgrep)ignore$",
     # Instructions for coding agents, which must not steer the audit.
     "agent_instructions": r"(^|/)(CLAUDE(\.local)?\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md)$"
     r"|(^|/)\.(claude|cursor)/",
 }
 FEATURE_PATTERNS = {name: re.compile(pattern, re.I) for name, pattern in FEATURES.items()}
 MAX_FEATURE_EXAMPLES = 10
+# A name with a line break could pass for an instruction in the assignment of an auditor.
+CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 
 # English, Portuguese and Spanish words for the places where a mistake costs the most.
 SENSITIVE = re.compile(
@@ -81,12 +85,21 @@ def list_files(folder: Path, repository: Path | None) -> list[str]:
     return sorted(files)
 
 
-def reason_to_skip(folder: Path, relative: str, versioned: bool) -> str | None:
+def reason_in_the_name(relative: str, versioned: bool) -> str | None:
+    if CONTROL_CHARACTERS.search(relative):
+        return "unsafe_name"
     third_party = THIRD_PARTY_FOLDERS - AMBIGUOUS_FOLDERS if versioned else THIRD_PARTY_FOLDERS
     if third_party.intersection(PurePosixPath(relative).parts[:-1]):
         return "third_party"
     if GENERATED.search(relative):
         return "generated"
+    return None
+
+
+def reason_to_skip(folder: Path, relative: str, versioned: bool) -> str | None:
+    reason = reason_in_the_name(relative, versioned)
+    if reason:
+        return reason
     path = folder / relative
     if path.is_symlink() or not path.resolve().is_relative_to(folder):
         return "link"
@@ -105,10 +118,13 @@ def count_changes(folder: Path, repository: Path | None) -> Counter[str]:
     """How many recent commits touched each file."""
     if not repository or current_commit(folder) is None:
         return Counter()
-    log = output_of(
-        folder, "log", *HISTORY_WINDOW, "--no-merges", "--no-show-signature", "--no-ext-diff", "--no-renames",
-        "--name-only", "--relative", "-z", "--format=",
-    )  # fmt: skip
+    try:
+        log = output_of(
+            folder, "log", *HISTORY_WINDOW, "--no-merges", "--no-show-signature", "--no-ext-diff", "--no-renames",
+            "--name-only", "--relative", "-z", "--format=",
+        )  # fmt: skip
+    except AuditError:
+        return Counter()  # A partial copy lacks old objects. The inventory then declares that there is no history.
     return Counter(name.strip("\n") for name in log.split("\0") if name.strip("\n"))
 
 
@@ -205,7 +221,7 @@ def inspect(target: str | Path) -> Inventory:
         "source_files": len(sources),
         "source_lines": sum(source["lines"] for source in sources),
         "languages": summarize_languages(sources),
-        "features": features_of(files),
+        "features": features_of([path for path in files if not CONTROL_CHARACTERS.search(path)]),
         "sources": sources,
         "project_files": own_files,
         "tools": tool_status(platform.system()),

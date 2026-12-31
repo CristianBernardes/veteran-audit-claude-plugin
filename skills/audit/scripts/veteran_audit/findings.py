@@ -65,10 +65,12 @@ def group_packages(findings: list[Finding]) -> list[Finding]:
         worst = min(advisories, key=rank)
         titles = [item["title"] for item in advisories]
         summary = worst.copy()
+        name = package.rsplit("@", 1)[0]  # An npm scope starts with another `@`.
         summary["pillar"] = "dependencies"
+        summary["package"] = name
         summary["title"] = f"{package} has {len(advisories)} known vulnerabilities"
         summary["reason"] = "; ".join(titles)
-        summary["fix"] = f"Update {package.split('@')[0]}"
+        summary["fix"] = f"Update {name}"
         others.append(summary)
     return others
 

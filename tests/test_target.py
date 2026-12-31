@@ -44,6 +44,7 @@ class ValidateUrlTest(FolderTest):
 class ReportNameTest(FolderTest):
     def test_names_the_folder_after_the_repository(self):
         self.assertEqual(target.report_name("https://github.com/owner/project.git"), "github.com-owner-project")
+        self.assertEqual(target.report_name("https://github.com/owner/project.git/"), "github.com-owner-project")
 
 
 class DownloadTest(FolderTest):

@@ -9,6 +9,8 @@ from pathlib import Path
 from veteran_audit.errors import AuditError
 
 NO_PROGRAMS = ["-c", "core.hooksPath=" + os.devnull, "-c", "core.fsmonitor=false"]
+# Git downloads what is missing from a partial copy, with a program that the repository's own settings can choose.
+NO_DOWNLOADS = {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
 TIMEOUT_SECONDS = 60
 
 
@@ -24,7 +26,7 @@ def run_git(folder: Path, *arguments: str) -> subprocess.CompletedProcess[bytes]
     try:
         return subprocess.run(
             command,
-            env=clean_environment(),
+            env={**clean_environment(), **NO_DOWNLOADS},
             stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=TIMEOUT_SECONDS,

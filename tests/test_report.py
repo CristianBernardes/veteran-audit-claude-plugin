@@ -43,6 +43,13 @@ class ProtectTest(FolderTest):
         self.assertEqual(report.where(self.root)["folder"], ".veteran-audit")
         self.save(create=True)
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "")
+        self.assertFalse(report.where(self.root)["needs_consent"], "the second audit uses the same folder")
+
+    def test_a_similar_path_does_not_count_as_a_mention(self):
+        finding = {"file": "a.py", "line": 5, "title": "t"}
+        for text, is_cited in (("`a.py:5`", True), ("data.py:5", False), ("src/a.py:5", False), ("a.py:50", False)):
+            with self.subTest(text=text):
+                self.assertEqual(report.is_cited(finding, text), is_cited)
 
     def test_avoids_a_report_that_git_already_tracks(self):
         self.write(".docs/SCRATCHPAD.md", "mine")

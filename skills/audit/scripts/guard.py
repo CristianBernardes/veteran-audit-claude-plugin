@@ -8,6 +8,7 @@ The hook decides by the path alone, so no text can talk it out of the rule.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -42,9 +43,24 @@ def requested_path(event: Event) -> Path:
     return path.resolve()
 
 
-def files_with_secrets(run: Path) -> set[str]:
+def leaves_the_folder(event: Event) -> bool:
+    """A pattern may hide a way out after its first wildcard, where `requested_path` cannot follow it."""
+    pattern = str(event["tool_input"].get("pattern", ""))
+    return event["tool_name"] == "Glob" and re.search(r"\*.*\.\.|[{,]\s*[/~]|[{,]\s*\.\.", pattern) is not None
+
+
+def shows_a_secret(event: Event, path: Path, secret_files: set[Path]) -> bool:
+    """Whether the answer would hold text of a file with a secret. The names of the files are harmless."""
+    if event["tool_name"] == "Read":
+        return path in secret_files
+    shows_lines = event["tool_name"] == "Grep" and event["tool_input"].get("output_mode") == "content"
+    return shows_lines and any(file.is_relative_to(path) for file in secret_files)
+
+
+def files_with_secrets(run: Path, project: Path) -> set[Path]:
     plan = run / workspace.PLAN
-    return set(workspace.read_json(plan)["coverage"]["files_with_secrets_not_read"]) if plan.is_file() else set()
+    names = workspace.read_json(plan)["coverage"]["files_with_secrets_not_read"] if plan.is_file() else []
+    return {project / name for name in names}
 
 
 def judge_read(event: Event) -> Judgement:
@@ -53,18 +69,22 @@ def judge_read(event: Event) -> Judgement:
     if not audits:
         return None
     path = requested_path(event)
-    for run, project in audits.items():
-        if path.parent == run / "assignments":
-            return "allow", "Instructions of the audit."
-        if path.is_relative_to(project):
-            relative = path.relative_to(project).as_posix()
-            if relative in files_with_secrets(run):
-                return "deny", "This file holds a secret, so no agent reads it. Go on without it."
-            if event["tool_name"] == "Read":
-                with (run / workspace.READ_LOG).open("a", encoding="utf-8", errors="replace") as log:
-                    log.write(relative + "\n")
-            return "allow", "File of the audited project."
-    return "deny", "Outside the audited project. Stay inside it."
+    if any(path.parent == run / "assignments" for run in audits):
+        return "allow", "Instructions of the audit."
+    # An audit that was interrupted stays open, so more than one may cover the same project.
+    covering = {run: project for run, project in audits.items() if path.is_relative_to(project)}
+    if not covering or leaves_the_folder(event):
+        return "deny", "Outside the audited project. Stay inside it."
+    if any(shows_a_secret(event, path, files_with_secrets(run, project)) for run, project in covering.items()):
+        return "deny", (
+            "This would show a file that holds a secret, so no agent reads it. Go on without it. To search a folder "
+            "that has one, use the output mode `files_with_matches`, or search the other files one by one."
+        )
+    if event["tool_name"] == "Read":
+        for run, project in covering.items():
+            with (run / workspace.READ_LOG).open("a", encoding="utf-8", errors="replace") as log:
+                log.write(path.relative_to(project).as_posix() + "\n")
+    return "allow", "File of the audited project."
 
 
 def judge_write(event: Event) -> Judgement:

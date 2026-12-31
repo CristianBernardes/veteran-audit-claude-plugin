@@ -118,6 +118,26 @@ O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar
 
 Depois da mudança: 101 testes no Python 3.9 e no atual, e `flawed-shop` com 17 de 17 no Claude Code (2min23s, US$ 0,77), conferidos um a um.
 
+### O Veteran Audit avalia a si mesmo (31/12/2026)
+
+Rodada numa cópia sem os exemplos, profundidade padrão: 3min05s, US$ 1,77. **Reprovou em segurança, com razão.** O achado mais grave foi reproduzido antes da correção.
+
+| Achado | Situação |
+|---|---|
+| O `.git/config` do projeto avaliado podia executar um programa na máquina da pessoa | Reproduzido e corrigido: o Git não baixa mais nada durante a avaliação |
+| Busca em pasta mostrava linhas de arquivo com segredo; o verificador era mandado abrir esses arquivos | Corrigido |
+| Pasta de auditoria falsa, de outro usuário ou dentro do projeto, era aceita | Corrigido |
+| Nome de arquivo com quebra de linha virava instrução para o auditor | Corrigido: fica de fora e é contado |
+| Auditoria interrompida podia liberar arquivo com segredo na seguinte | Corrigido |
+| Segunda auditoria recusava a pasta `.veteran-audit` | Corrigido |
+| `same_defect` nulo derrubava a etapa; pacote com escopo ficava sem nome; citação aceitava caminho parecido | Corrigido |
+| `.gitleaksignore` e `.semgrepignore` do projeto escondem achados | **Em parte:** o relatório agora declara os arquivos, mas a supressão continua valendo |
+| Verificações nunca rodavam juntas | `make check`, no computador. Não há CI |
+| Chave privada em `tests/test_masking.py` | Alarme falso: era texto de teste. Foi montado em pedaços |
+| Pastas `samples/` e `assets/` inexistentes | Alarme falso: a cópia não as tinha |
+
+O resumo do relatório contou 7 achados altos e listou 5: a contagem é escrita pelo modelo. Fica como melhoria.
+
 ## Riscos
 
 | Risco | Resposta |

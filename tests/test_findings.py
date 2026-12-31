@@ -4,6 +4,7 @@ import unittest
 from tests.support import FAKE_GITHUB_TOKEN, FolderTest
 from veteran_audit.assessment import collect_notes, rate_pillars
 from veteran_audit.findings import consolidate
+from veteran_audit.report import place_of
 
 
 def finding(**changes):
@@ -131,7 +132,7 @@ class ConsolidateTest(FolderTest):
     def test_one_finding_for_each_vulnerable_package(self):
         self.write("requirements.txt", "flask==2.0.1\n")
         text = "Package '{}' is vulnerable to 'CVE-1'."
-        packages = ["flask@2.0.1", "flask@2.0.1", "idna@2.10"]
+        packages = ["flask@2.0.1", "flask@2.0.1", "@scope/name@1.0"]
         results = [
             sarif_result("requirements.txt", message={"text": text.format(package)}, level=level)
             for package, level in zip(packages, ["warning", "error", "note"])
@@ -140,6 +141,8 @@ class ConsolidateTest(FolderTest):
         self.assertEqual([item["severity"] for item in found], ["high", "low"])
         self.assertEqual(found[0]["title"], "flask@2.0.1 has 2 known vulnerabilities")
         self.assertEqual({item["pillar"] for item in found}, {"dependencies"})
+        self.assertEqual([item["fix"] for item in found], ["Update flask", "Update @scope/name"])
+        self.assertEqual([place_of(item) for item in found], ["flask", "@scope/name"])
 
     def test_style_never_competes_with_security(self):
         result = self.run_with((".json", [finding(pillar="readability", severity="critical")]))
@@ -182,7 +185,11 @@ class ConsolidateTest(FolderTest):
 
     def test_a_strength_also_needs_a_real_file(self):
         answers = [{"strengths": [{"file": "app.py", "text": "good"}, {"file": "no.py", "text": "x"}, "text"]}]
-        self.assertEqual(collect_notes(answers, self.root, "strengths"), [{"file": "app.py", "text": "good"}])
+        answers.append({"strengths": [{"file": ".env", "text": "ignored by Git"}]})
+        self.write(".env", "x")
+        self.assertEqual(
+            collect_notes(answers, self.root, "strengths", {"app.py"}), [{"file": "app.py", "text": "good"}]
+        )
 
 
 if __name__ == "__main__":

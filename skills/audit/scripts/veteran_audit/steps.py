@@ -88,6 +88,7 @@ def make_plan(run: Path, depth: str, only: list[str] | None, small: bool, partne
         files_with_secrets_not_read=sorted(secret_files),
         scanners=[secret_scan],
         reading_limits="enforced" if adapter.has_hooks else "only_requested",
+        excluded_by_the_project=description["features"]["scanner_exclusions"]["examples"],
     )
     reply = {**result, "coverage": coverage}
     workspace.write_json(run / workspace.PLAN, reply)
@@ -126,6 +127,11 @@ def consolidate(run: Path, paths: list[Path]) -> Merged:
     return findings.consolidate(description["path"], paths, set(description["project_files"]))
 
 
+def to_verify(run: Path, merged: Merged) -> list[Finding]:
+    coverage: Coverage = workspace.read_json(run / workspace.PLAN)["coverage"]
+    return verdict.to_verify(merged["findings"], merged["possible_duplicates"], coverage["files_with_secrets_not_read"])
+
+
 def merge(run: Path, partner_results: str | None, allow_missing: bool) -> Reply:
     """Join every source and prepare the serious findings for the verifier."""
     missing = answers.missing(run)
@@ -135,8 +141,9 @@ def merge(run: Path, partner_results: str | None, allow_missing: bool) -> Reply:
         paths.append(Path(partner_results))
     merged = consolidate(run, paths)
     workspace.write_json(run / workspace.MERGED, merged)
-    pairs = merged["possible_duplicates"]
-    review = verdict.to_verify(merged["findings"], pairs)
+    review = to_verify(run, merged)
+    reviewed = {item["id"] for item in review}
+    pairs = [pair for pair in merged["possible_duplicates"] if reviewed.issuperset(pair)]
     project = workspace.read_state(run)["project"]
     verify_file = plan.write_review(run, project, review, pairs, adapters.in_use(run))
     return {
@@ -170,19 +177,20 @@ def finish(run: Path, allow_missing: bool) -> Reply:
     """Apply the verdicts and give the session everything the report needs."""
     merged: Merged = workspace.read_json(run / workspace.MERGED)
     verdicts = answers.of_verifier(run)
-    if not verdicts and verdict.to_verify(merged["findings"], merged["possible_duplicates"]):
+    if not verdicts and to_verify(run, merged):
         answers.require([answers.VERIFIER], allow_missing)
     remaining, refuted = verdict.apply(merged["findings"], verdicts)
     given = answers.of_auditors(run)
     description: Inventory = workspace.read_json(run / workspace.INVENTORY)
+    root, project_files = description["path"], set(description["project_files"])
     result = Result(
         commit=description["commit"],
         findings=remaining,
         refuted=len(refuted),
         rejected=len(merged["rejected"]),
         pillars=assessment.rate_pillars(given, remaining),
-        strengths=assessment.collect_notes(given, description["path"], "strengths"),
-        set_aside=assessment.collect_notes(given, description["path"], "set_aside"),
+        strengths=assessment.collect_notes(given, root, "strengths", project_files),
+        set_aside=assessment.collect_notes(given, root, "set_aside", project_files),
         coverage=final_coverage(run),
         write_report_to=str(run / workspace.REPORT),
     )

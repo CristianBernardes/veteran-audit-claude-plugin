@@ -133,4 +133,4 @@ def fetch(url: str, destination: Path, use_my_git: bool = False) -> str:
 def report_name(url: str) -> str:
     """A name for the report's folder, such as github.com-owner-project."""
     parts = urlsplit(url)
-    return f"{parts.hostname}{parts.path}".removesuffix(".git").replace("/", "-")
+    return f"{parts.hostname}{parts.path.rstrip('/')}".removesuffix(".git").replace("/", "-")

@@ -1,5 +1,6 @@
 import unittest
 
+from tests.support import FAKE_GITHUB_TOKEN
 from veteran_audit import verdict
 
 
@@ -51,6 +52,15 @@ class VerdictTest(unittest.TestCase):
         advisory = finding("V1", line=None)
         self.assertEqual(verdict.to_verify([advisory], []), [])
         self.assertNotIn("verdict", verdict.apply([advisory], {})[0][0])
+
+    def test_no_agent_is_sent_to_a_file_with_a_secret(self):
+        findings = [finding("V1"), finding("V2", file="leak.py")]
+        self.assertEqual([item["id"] for item in verdict.to_verify(findings, [], {"leak.py"})], ["V1"])
+
+    def test_an_empty_or_secret_answer_is_harmless(self):
+        verdicts = [{"id": "V1", "verdict": "confirmed", "reason": f"it has {FAKE_GITHUB_TOKEN}"}]
+        remaining, _ = verdict.apply([finding("V1")], {"verdicts": verdicts, "same_defect": None})
+        self.assertNotIn(FAKE_GITHUB_TOKEN, remaining[0]["verdict_reason"])
 
     def test_only_serious_or_doubtful_findings_are_verified(self):
         findings = [finding("V1"), finding("V2", "medium"), finding("V3", "low")]

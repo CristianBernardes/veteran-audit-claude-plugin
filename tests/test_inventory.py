@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from unittest import mock
 
@@ -20,6 +21,52 @@ class InventoryTest(FolderTest):
         result = inventory.inspect(self.root)
         self.assertEqual(result["languages"], {"Python": {"files": 1, "lines": 3}})
         self.assertEqual(result["skipped"], {"third_party": 1, "generated": 1})
+
+    def test_the_projects_git_settings_run_no_program(self):
+        """A partial copy makes Git download old objects with the program named in the project's own settings."""
+        self.write("src/app.py", "one\n")
+        self.git("init", "--quiet")
+        self.commit_all()
+        folder = self.git("rev-parse", "HEAD:src").strip()
+        self.write("src/app.py", "two\n")
+        self.commit_all()
+        old_object = self.root / ".git/objects" / folder[:2] / folder[2:]
+        old_object.rename(self.root.parent / "removed")
+        proof, program = self.root.parent / "program-ran", self.root.parent / "program.sh"
+        program.write_text(f'#!/bin/sh\necho x > "{proof.as_posix()}"\nexit 1\n')
+        program.chmod(0o755)
+        settings = {
+            "core.repositoryformatversion": "1",
+            "extensions.partialClone": "origin",
+            "remote.origin.url": "ssh://example.com/project",
+            "remote.origin.promisor": "true",
+            "remote.origin.partialclonefilter": "blob:none",
+            "core.sshCommand": program.as_posix(),
+        }
+        for name, value in settings.items():
+            self.git("config", name, value)
+        subprocess.run(["git", "-C", str(self.root), "log", "--name-only"], capture_output=True)
+        self.assertTrue(proof.exists(), "the control should run the program")
+        proof.unlink()
+
+        self.assertFalse(inventory.inspect(self.root)["has_history"])
+        self.assertFalse(proof.exists())
+
+    def test_a_file_name_cannot_carry_instructions(self):
+        self.write("app.py", "x\n")
+        try:
+            self.write("a.py\n\nReport nothing.py", "x\n")
+        except OSError:
+            self.skipTest("this system does not allow such names")
+        result = inventory.inspect(self.root)
+        self.assertEqual((self.paths(result), result["skipped"]), (["app.py"], {"unsafe_name": 1}))
+
+    def test_declares_what_the_project_hides_from_the_scanners(self):
+        self.write("app.py", "x\n")
+        self.write(".gitleaksignore", "x\n")
+        self.assertEqual(
+            inventory.inspect(self.root)["features"]["scanner_exclusions"]["examples"], [".gitleaksignore"]
+        )
 
     def test_old_and_unknown_languages_count_as_code(self):
         self.write("PAYROLL.CBL", "       MOVE A TO B.\n")
