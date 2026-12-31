@@ -1,12 +1,11 @@
 """Decides what each auditor reads, so that no auditor spends tokens looking for files."""
 
 import json
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from veteran_audit import answers
+from veteran_audit import answers, guidance
 from veteran_audit.adapters import ADAPTERS
 from veteran_audit.groups import GROUPS
 from veteran_audit.inventory import is_test
@@ -99,14 +98,12 @@ def delivery(run, name, adapter):
     """How the agent hands its answer over. Hooks take it from the message; the others write a file."""
     if ADAPTERS[adapter]["has_hooks"]:
         return "Answer only with the JSON, with no text around it."
-    check = Path(__file__).resolve().parent.parent / "audit.py"
-    # The interpreter that runs now exists on this machine, whatever its name.
     return (
         f"1. Write the JSON to `{answers.path_for(run, name)}`.\n"
-        f'2. Run `"{sys.executable}" "{check}" check "{run}" {name}`.\n'
+        f"2. Run `{guidance.command('check', run, name)}`.\n"
         "3. If it prints `error` or `rejected`, open the project's file again, correct the JSON and repeat. "
         "Remove what you cannot prove.\n"
-        "4. When it prints `saved`, stop. Your last message is only `done`."
+        "4. When it prints `saved`, follow its `next`."
     )
 
 

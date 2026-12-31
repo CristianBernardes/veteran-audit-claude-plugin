@@ -6,9 +6,9 @@ If your model runs on the person's own machine, or has less than 100 thousand to
 
 ## Audit
 
-Run `AUDIT scan "<run>"` and wait. It can take minutes, so give it a long timeout.
+Every step prints `next`, the exact thing to do after it. `scan` can take minutes, so give it a long timeout.
 
-Then each assignment is one job. Its file explains everything, including how to deliver the answer:
+Each assignment is one job. Its file explains everything, including how to deliver the answer:
 
 - if you can start sub-agents, start one for each, with the prompt `Read <file> and do exactly what it says.` Use a cheaper model for the level `light` and your usual one for `medium`, if you can choose. With a model on the person's own machine, run one at a time;
 - otherwise do them yourself, one at a time. Finish and deliver one before you read the next.

@@ -17,6 +17,16 @@ ADAPTERS = {
 }
 
 
+def detect(plugin):
+    """The adapter to use, decided by evidence, because a model may only guess which agent it is.
+
+    Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` in our page with a real folder. For any other agent,
+    the shell turns it into an empty text.
+    """
+    has_our_hooks = bool(plugin) and (Path(plugin) / "hooks" / "hooks.json").is_file()
+    return "claude-code" if has_our_hooks else "any"
+
+
 def guide(adapter):
     """How this agent asks, starts auditors and receives their answers."""
     return (GUIDES / f"{adapter}.md").read_text(encoding="utf-8")
