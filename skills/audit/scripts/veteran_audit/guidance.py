@@ -10,6 +10,7 @@ from veteran_audit import answers, workspace
 from veteran_audit.adapters import ADAPTERS
 from veteran_audit.errors import AuditError
 
+DRAFT = "draft.md"
 AUDIT = Path(__file__).resolve().parent.parent / "audit.py"
 
 
@@ -45,12 +46,22 @@ def next_reading(run, step, name):
     return work if step == "scan" else f"If you were started for this assignment alone, stop. Otherwise: {work}"
 
 
-def write_report(run):
-    return (
-        "Write the whole report to `write_report_to`, never inside the project, with the sections of the step "
-        f"Report. Then run {command('save', run)}, with --create if the person allowed the folder, "
-        f"and at last {command('close', run)}"
-    )
+def after_the_draft(run, step):
+    """Save first and translate later, so that what the project receives is whole from the start."""
+    if step == "finish":
+        return (
+            "The whole report is already written, in English. Before changing it, run "
+            f"{command('save', run)}, with --create if the person allowed the folder. "
+            "Never create a folder or write in the project yourself."
+        )
+    report = run / "report.md"
+    if report.read_bytes() == (run / DRAFT).read_bytes():
+        return (
+            f"The report is safe. Now rewrite {report} in the person's language, keeping every finding and "
+            f"every `file:line`, and run {command('save', run)} again. If they speak English, "
+            f"run {command('close', run)} instead."
+        )
+    return f"Run {command('close', run)}"
 
 
 def following_command(run, step):
@@ -68,6 +79,6 @@ def next_step(run, step, to_verify=0):
         return next_reading(run, step, missing[0])
     if step == "merge" and to_verify:
         return do_assignment(run, answers.VERIFIER)
-    if step == "finish":
-        return write_report(run)
+    if step in ("finish", "save"):
+        return after_the_draft(run, step)
     return f"Run {command(following_command(run, step), run)}"

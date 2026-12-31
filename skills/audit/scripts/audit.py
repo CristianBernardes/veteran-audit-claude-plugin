@@ -18,7 +18,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from guard import READ_LOG, REPORT_DRAFT
-from veteran_audit import answers, findings, guidance, inventory, plan, report, scanners, target, verdict, workspace
+from veteran_audit import (
+    answers,
+    draft,
+    findings,
+    guidance,
+    inventory,
+    plan,
+    report,
+    scanners,
+    target,
+    verdict,
+    workspace,
+)
 from veteran_audit.adapters import ADAPTERS, detect, guide
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.groups import GROUPS
@@ -169,7 +181,7 @@ def finish(arguments):
         coverage["scanners"] += workspace.read_json(run / "scan.json")
     given = [workspace.read_json(path) for path in sorted((run / "findings").glob("*.json"))]
     workspace.write_json(run / FINISHED, {"findings": remaining})
-    return {
+    result = {
         "commit": description["commit"],
         "findings": remaining,
         "refuted": len(refuted),
@@ -181,6 +193,11 @@ def finish(arguments):
         "write_report_to": str(run / REPORT_DRAFT),
         "next": guidance.next_step(run, "finish"),
     }
+    if result["next"]:
+        text = draft.build(result, workspace.read_json(run / workspace.STATE)["report_root"])
+        for name in (guidance.DRAFT, REPORT_DRAFT):
+            (run / name).write_text(text, encoding="utf-8")
+    return result
 
 
 def save(arguments):
@@ -191,7 +208,7 @@ def save(arguments):
     report.require_findings(run / REPORT_DRAFT, workspace.read_json(run / FINISHED)["findings"])
     saved = report.save(state["report_root"], run / REPORT_DRAFT, state["report_name"], arguments.create)
     (run / SAVED).touch()
-    return saved
+    return {**saved, "next": guidance.next_step(run, "save")}
 
 
 def close(arguments):

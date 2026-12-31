@@ -55,7 +55,7 @@ Run `AUDIT finish "<run>"`.
 
 ## 5. Report
 
-Write the report to `write_report_to`, in the person's language, using only what `finish` printed. Do not translate code, paths or CWE codes. Sections:
+If `finish` printed `next`, the report already exists: save it, then translate and improve it there. Otherwise write it to `write_report_to`. Use the person's language and only what `finish` printed. Do not translate code, paths or CWE codes. Sections:
 
 1. **Summary**: what the project is, the verdict in three lines, and the first three things to fix.
 2. **Pillars**: a table with the state of each one. `not_assessed` is shown as not assessed.

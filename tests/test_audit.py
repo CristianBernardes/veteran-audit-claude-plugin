@@ -99,9 +99,17 @@ class AuditFlowTest(FolderTest):
         self.assertIn(f'finish "{run}"', self.step("merge", run)["next"])
         (run / "verdict.json").write_text(json.dumps({"run": str(run), "verdicts": []}))
         self.assertIn("saved", self.step("check", run, "verifier"))
-        coverage = self.step("finish", run)["coverage"]
+        finished = self.step("finish", run)
+        coverage = finished["coverage"]
         self.assertIsNone(coverage["files_read"])
-        self.step("close", run, "--discard")
+
+        draft = Path(finished["write_report_to"])
+        first = self.step("save", run, "--create")
+        self.assertIn("rewrite", first["next"])
+        draft.write_text(draft.read_text().replace("Summary", "Resumo"))
+        self.assertIn(f'close "{run}"', self.step("save", run)["next"])
+        self.assertIn("## Resumo", (self.root / ".docs/SCRATCHPAD.md").read_text())
+        self.step("close", run)
         self.assertEqual(coverage["reading_limits"], "only_requested")
 
     def test_a_failed_start_leaves_no_folder_behind(self):
