@@ -23,10 +23,22 @@ class TransferTest(unittest.TestCase):
         for transfer in (Transfer(1, 2, 1001), Transfer(1, 9, 100), Transfer(9, 1, 100)):
             with self.subTest(transfer=transfer), self.assertRaises(TransferError):
                 execute(self.connection, transfer)
-            self.assertEqual(self.balances(), {1: 1000, 2: 0})
+            self.assertEqual(self.balances(), {1: 1000, 2: 0}, transfer)
+
+    def test_a_refused_transfer_changes_nothing_in_autocommit(self):
+        self.connection.isolation_level = None
+        with self.assertRaises(TransferError):
+            execute(self.connection, Transfer(1, 9, 100))
+        self.assertEqual(self.balances(), {1: 1000, 2: 0})
+
+    def test_leaves_the_callers_transaction_open(self):
+        self.connection.execute("INSERT INTO accounts VALUES (3, 5)")
+        execute(self.connection, Transfer(1, 2, 100))
+        self.connection.rollback()
+        self.assertEqual(self.balances(), {1: 1000, 2: 0})
 
     def test_refuses_invalid_amounts_and_accounts(self):
-        for source, destination, cents in ((1, 2, 0), (1, 2, -5), (1, 2, 1.5), (1, 2, True), (1, 1, 5)):
+        for source, destination, cents in ((1, 2, 0), (1, 2, -5), (1, 2, 1.5), (1, 2, True), (1, 2, 2**63), (1, 1, 5)):
             with self.subTest(cents=cents), self.assertRaises(TransferError):
                 Transfer(source, destination, cents)
 
