@@ -44,7 +44,7 @@ class ConsolidateTest(FolderTest):
     def with_quote(self, item):
         """Add the copy of the line that a careful auditor sends, unless the test gives another one."""
         path, line = self.root / str(item.get("file")), item.get("line")
-        lines = path.read_text().splitlines() if path.is_file() else []
+        lines = path.read_text(errors="replace").splitlines() if path.is_file() else []
         return {"quote": lines[line - 1] if type(line) is int and 0 < line <= len(lines) else "", **item}
 
     def reasons(self, *findings):
@@ -86,6 +86,13 @@ class ConsolidateTest(FolderTest):
         self.write("near.py", "a\nb\nif  ready:\nc\nif ready:\n")
         found = self.run_with((".json", [finding(file="near.py", line=2, quote="if ready:")]))["findings"]
         self.assertEqual(found[0]["line"], 3)
+
+    def test_the_quote_works_in_files_with_an_old_encoding(self):
+        (self.root / "old.cbl").write_bytes("MOVE 'ação' TO MSG.\n".encode("latin-1"))
+        for quote in ("MOVE 'ação' TO MSG.", "MOVE 'a\ufffd\ufffdo' TO MSG."):
+            found = self.run_with((".json", [finding(file="old.cbl", line=1, quote=quote)]))["findings"]
+            self.assertEqual(len(found), 1)
+        self.assertEqual(self.reasons(finding(file="old.cbl", line=1, quote="çã")), ["quote_not_found"])
 
     def test_the_quote_never_reaches_the_report(self):
         found = self.run_with((".json", [finding()]))["findings"]

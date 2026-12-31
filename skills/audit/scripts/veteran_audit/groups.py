@@ -1,24 +1,24 @@
-"""The groups of pillars, and which model reads each one."""
+"""The groups of pillars, and how strong the model that reads each one must be."""
 
 GROUPS = {
     "architecture": {
-        "model": "sonnet",
+        "level": "medium",
         "pillars": ["solid", "design-patterns", "yagni", "separation", "domain", "consistency"],
     },
     "code": {
-        "model": "sonnet",
+        "level": "medium",
         "pillars": ["clean-code", "dry", "kiss", "readability", "typing", "formatting"],
     },
     "robustness": {
-        "model": "sonnet",
+        "level": "medium",
         "pillars": ["error-handling", "performance", "dependencies", "compatibility", "logging"],
     },
     "confidence": {
-        "model": "haiku",
+        "level": "light",
         "pillars": ["tests", "regression", "refactoring", "documentation", "decisions"],
     },
     "security": {
-        "model": "sonnet",
+        "level": "medium",
         "pillars": ["security"],
     },
 }

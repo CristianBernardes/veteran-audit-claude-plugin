@@ -55,8 +55,9 @@ def validate_place(finding, root, project_files):
     return file, line
 
 
-def without_spaces(text):
-    return "".join(text.split())
+def comparable(text, ascii_only):
+    text = "".join(text.split())
+    return text.encode("ascii", "ignore").decode() if ascii_only else text
 
 
 def line_of_quote(path, line, quote):
@@ -64,10 +65,14 @@ def line_of_quote(path, line, quote):
 
     Agents copy code well and count lines badly, so the quote is the proof and the number is a hint.
     """
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    wanted = without_spaces(quote.strip().splitlines()[0]) if quote.strip() else ""
+    content = path.read_bytes()
+    text = content.decode("utf-8", errors="replace")
+    # Old systems use other encodings, and each tool shows their accents in its own way.
+    ascii_only = "\ufffd" in text
+    lines = [comparable(item.decode("utf-8", errors="replace"), ascii_only) for item in content.splitlines()]
+    wanted = comparable(next(iter(quote.strip().splitlines()), ""), ascii_only)
     nearby = range(max(1, line - NEARBY_LINES), min(len(lines), line + NEARBY_LINES) + 1)
-    matches = [number for number in nearby if wanted and wanted in without_spaces(lines[number - 1])]
+    matches = [number for number in nearby if wanted and wanted in lines[number - 1]]
     return min(matches, key=lambda number: abs(number - line), default=None)
 
 

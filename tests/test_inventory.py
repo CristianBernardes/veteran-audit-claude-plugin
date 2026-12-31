@@ -21,6 +21,27 @@ class InventoryTest(FolderTest):
         self.assertEqual(result["languages"], {"Python": {"files": 1, "lines": 3}})
         self.assertEqual(result["skipped"], {"third_party": 1, "generated": 1})
 
+    def test_old_and_unknown_languages_count_as_code(self):
+        self.write("PAYROLL.CBL", "       MOVE A TO B.\n")
+        self.write("MAINFRAME/PAY001", "       IDENTIFICATION DIVISION.\n")
+        self.write("MAINFRAME/NIGHTLY", "//NIGHTLY JOB (ACCT),'PAY'\n")
+        self.write("tool", "#!/usr/bin/env python3\n")
+        self.write("app.brandnew", "let there be code\n")
+        languages = inventory.inspect(self.root)["languages"]
+        self.assertEqual(set(languages), {"COBOL", "JCL", "Script (python)", "Other (.brandnew)"})
+        self.assertEqual(languages["COBOL"]["files"], 2)
+
+    def test_documents_data_and_images_are_not_code(self):
+        self.write("app.py", "x\n")
+        names = ["LICENSE", "LICENSE.APACHE", "README.md", "data.csv", "a.yaml", "Dockerfile.prod", ".env", "tool.1"]
+        for name in names:
+            self.write(name, "x\n")
+        self.write("logo.weird", "\0\0")
+        self.write("empty.ico", "")
+        result = inventory.inspect(self.root)
+        self.assertEqual(self.paths(result), ["app.py"])
+        self.assertEqual(result["skipped"], {})
+
     def test_works_without_git(self):
         self.write("main.go", "package main\n")
         self.write("vendor/x/x.go", "package x\n")

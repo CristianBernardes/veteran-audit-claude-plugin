@@ -15,7 +15,8 @@ class CollectTest(FolderTest):
         patch.start()
         self.addCleanup(patch.stop)
         self.run_folder = workspace.create()
-        (self.run_folder / "assignments" / "code.md").touch()
+        for name in ("code", "verifier"):
+            (self.run_folder / "assignments" / f"{name}.md").touch()
 
     def answer(self, **changes):
         return json.dumps({"run": str(self.run_folder), "assignment": "code", "findings": [], **changes})
@@ -43,6 +44,7 @@ class CollectTest(FolderTest):
             "no findings",
             '{"run": ',
             self.answer(findings="none"),
+            self.answer(findings=["text"]),
             self.answer(run="/tmp"),
             self.answer(run=None),
             self.answer(assignment="../../code"),

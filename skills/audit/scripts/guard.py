@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hook: keeps our agents inside the audited project, and records what they read.
+"""Claude Code hook: keeps our agents inside the audited project, and records what they read.
 
 Text in the project may try to make an agent read something else, such as a private key.
 The hook decides by the path alone, so no text can talk it out of the rule.
@@ -51,7 +51,7 @@ def judge_read(event):
         return None
     path = requested_path(event)
     for run, project in audits.items():
-        if path == run / "review.json" or path.parent == run / "assignments":
+        if path.parent == run / "assignments":
             return "allow", "Instructions of the audit."
         if path.is_relative_to(project):
             relative = path.relative_to(project).as_posix()

@@ -61,6 +61,26 @@ class PlanTest(FolderTest):
         self.assertEqual([len(batch) for batch in plan.split_batches(files, limits)], [2, 2])
         self.assertEqual(plan.split_batches([], limits), [])
 
+    def test_a_small_context_gets_shorter_assignments_with_the_same_code(self):
+        for number in range(6):
+            self.write(f"src/file{number}.py", "x\n" * 600)
+        self.assertEqual(len(self.plan(only=["code"])), 1)
+        # One file per assignment, up to the same 4000 lines in total.
+        self.assertEqual(len(self.plan(only=["code"], small=True)), 4)
+
+    def test_only_claude_code_receives_names_of_models(self):
+        self.write("src/app.py", "x\n")
+        self.assertEqual(self.plan(only=["code"], adapter="claude-code")[0]["model"], "sonnet")
+        self.assertNotIn("model", self.plan(only=["code"])[0])
+
+    def test_older_languages_get_their_own_advice(self):
+        self.write("src/app.py", "x\n")
+        self.plan(only=["code"])
+        self.assertNotIn("copybook", self.text_of("code"))
+        self.write("PAYROLL.CBL", "x\n")
+        self.plan(only=["code"])
+        self.assertIn("copybook", self.text_of("code"))
+
     def test_every_pillar_is_explained_in_its_checklist(self):
         for name, group in GROUPS.items():
             checklist = (plan.CHECKLISTS / f"{name}.md").read_text(encoding="utf-8")

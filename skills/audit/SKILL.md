@@ -1,24 +1,16 @@
 ---
 name: audit
-description: Audits a whole project, local or from a Git URL, for engineering quality (SOLID, DRY, tests, error handling and others) and security, and saves a prioritized report outside version control. Use when the user asks to audit or evaluate a project or a repository as a whole, not to review a diff or a pull request.
-argument-hint: "[folder or https URL] [quick|standard|deep]"
-allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/audit.py" *) Agent(veteran-audit:auditor) Agent(veteran-audit:verifier)
-hooks:
-  PreToolUse:
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"'
-          timeout: 15
+description: Audits a whole project in any programming language, local or from a Git URL, for engineering quality (SOLID, DRY, tests, error handling and others) and security, and saves a prioritized report outside version control. Use when the user asks to audit or evaluate a project or a repository as a whole, not to review a diff or a pull request.
+license: MIT
+compatibility: Needs Git, Python 3.9 or later and an agent that can read files and run commands.
+allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/audit.py" *) Agent(veteran-audit:auditor) Agent(veteran-audit:verifier)
 ---
 
 # Veteran Audit
 
-Request: $ARGUMENTS
+The request may name a folder or an https URL, and a depth: `quick`, `standard` or `deep`. Without a target, audit the current folder. Talk to the person and write the report in the language they are using. Be brief.
 
-Without a target, audit the current folder. Talk to the person and write the report in the language they are using. Be brief.
-
-AUDIT below stands for `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/audit.py"`. Run each step as its own command, with paths in quotes. If `python3` does not exist, use `python`. A step that fails prints `error` and `message`: explain it in the person's language and stop, unless this page says otherwise.
+AUDIT below stands for `python3 "<folder of this file>/scripts/audit.py"`, with the absolute path. Run each step as its own command, with paths in quotes. If `python3` does not exist, use `python`. A step that fails prints `error` and `message`: explain it in the person's language and stop, unless this page says otherwise.
 
 ## Rules
 
@@ -30,7 +22,9 @@ AUDIT below stands for `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/audit.py"`. Run e
 
 ## 1. Start
 
-Run `AUDIT start "<target>"`. Keep the `run` value: every other step needs it.
+Run `AUDIT start "<target>"`. If the agent `veteran-audit:auditor` is available to you, add `--adapter claude-code`.
+
+Keep the `run` value: every other step needs it. Follow `guide` in the steps Confirm, Audit and Verify: it says how to do them with your tools.
 
 If a URL fails with `download_failed`, ask whether the repository is private. Only after a yes, repeat with `--use-my-git`.
 
@@ -38,30 +32,22 @@ If a URL fails with `download_failed`, ask whether the repository is private. On
 
 Tell the person in a few lines what was found: languages, size, and which scanners are missing, with what each is for and its `install` command, or its `page` when there is no command. Install nothing without a yes.
 
-Then ask everything in one AskUserQuestion call:
+Then ask everything at once:
 
 - **Depth**, unless the request gave it. `quick`: one auditor on the main files. `standard` (recommended): one auditor per group of pillars. `deep`: more files and an architecture overview, at several times the cost.
-- **claude-security**, only if the skill `claude-security:claude-security` is available: run it too, for a deeper security search that spends more tokens and asks its own confirmation. If it is not available, mention once that `/plugin install claude-security@claude-plugins-official` adds it, and go on.
 - **Folder**, only if `report.needs_consent` is true: create `report.folder`, which Git will ignore, to hold the report.
 
 If the person gives up, run `AUDIT close "<run>"` and stop. If they only refuse the folder, go on and show the report in the conversation at the end.
 
 ## 3. Audit
 
-Run `AUDIT plan "<run>" --depth <depth>`, with `--partner` if claude-security will run. If the person asked for only some subjects, add `--only` with any of: architecture, code, robustness, confidence, security.
+Run `AUDIT plan "<run>" --depth <depth>`. If the person asked for only some subjects, add `--only` with any of: architecture, code, robustness, confidence, security.
 
-Run `AUDIT scan "<run>"` in the background, with a timeout of 10 minutes. Then start one `veteran-audit:auditor` for each assignment, all in a single message, with its `model` and the prompt `Assignment: <file>`:
-
-- without claude-security, use `run_in_background: false`. They still work at the same time, and the audit stays in one turn, which keeps its permissions;
-- with claude-security, use `run_in_background: true` and call its skill right after, asking for a scan of the whole project at that path. Never answer its confirmation for the person.
-
-The agents' answers are saved by themselves, so do not repeat them. Go on only when all the agents and the scan have finished. If an agent fails because of a limit or because its model is not available, start it once more with the model `opus`. If it fails again, go on: the gap appears in the report.
+Run the scanners and the assignments as `guide` says. Go on only when all of them have finished. An assignment that failed becomes a gap in the report.
 
 ## 4. Verify
 
-Run `AUDIT merge "<run>"`, adding `--partner-results "<file>"` with the claude-security `.jsonl` when there is one.
-
-If `to_verify` is above zero, start one `veteran-audit:verifier` with the prompt `Review file: <review_file>` and wait for it.
+Run `AUDIT merge "<run>"`. If `to_verify` is above zero, have `verify_file` done as `guide` says, and wait for it.
 
 Run `AUDIT finish "<run>"`.
 
@@ -75,7 +61,7 @@ Write the report to `write_report_to`, in the person's language, using only what
 4. **Plan**: the order to fix. First what is exploitable or loses data, then the quick ones, then the refactorings. Each defect in behavior starts with a test that fails because of it.
 5. **Strengths**.
 6. **Not proven**: the `set_aside` items, as questions for the team, never as defects. Leave the section out when there are none.
-7. **Coverage**: depth, how many files were read (`files_read`) out of the project's source files, files left out because they hold secrets, scanners that did not run, missing answers, and how many findings were refuted or rejected.
+7. **Coverage**: depth, how many files were read (`files_read`; when it is null, say how many were planned and that the reading was not recorded) out of the project's source files, whether the reading limits were enforced or only requested, files left out because they hold secrets, scanners that did not run, missing answers, and how many findings were refuted or rejected.
 8. **Identification**: date, commit and target.
 
 Run `AUDIT save "<run>"`, with `--create` only if the person agreed to the folder. Then, always, `AUDIT close "<run>"`, even when an earlier step failed.

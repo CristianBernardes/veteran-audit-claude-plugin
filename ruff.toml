@@ -1,6 +1,7 @@
 line-length = 120
 target-version = "py39"
-src = ["scripts"]
+src = ["skills/audit/scripts"]
+extend-exclude = ["samples"]
 
 [lint]
 # Besides errors: names, import order, likely bugs, old syntax, simplification, complexity, security and size.

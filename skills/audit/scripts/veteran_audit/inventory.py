@@ -8,22 +8,12 @@ from pathlib import Path, PurePosixPath
 
 from veteran_audit.errors import AuditError, existing_folder
 from veteran_audit.git import current_commit, find_repository, output_of
+from veteran_audit.languages import FIRST_BYTES, language_of
 from veteran_audit.tools import tool_status
 
 MAX_FILES = 20_000
 MAX_FILE_BYTES = 1024 * 1024
 HISTORY_WINDOW = ["--since=1.year", "--max-count=2000"]
-
-LANGUAGES = {
-    "Bash": "sh bash zsh", "C": "c h", "C#": "cs", "C++": "cc cpp cxx hpp hh", "Clojure": "clj cljs",
-    "CSS": "css scss sass less", "Dart": "dart", "Elixir": "ex exs", "Erlang": "erl", "F#": "fs fsx",
-    "Go": "go", "Groovy": "groovy", "Haskell": "hs", "HTML": "html htm", "Java": "java",
-    "JavaScript": "js jsx mjs cjs", "Julia": "jl", "Kotlin": "kt kts", "Lua": "lua", "Objective-C": "m mm",
-    "Pascal": "pas dpr", "Perl": "pl pm", "PHP": "php", "PowerShell": "ps1 psm1", "Python": "py", "R": "r",
-    "Ruby": "rb", "Rust": "rs", "Scala": "scala", "SQL": "sql", "Svelte": "svelte", "Swift": "swift",
-    "Terraform": "tf", "TypeScript": "ts tsx mts cts", "Visual Basic": "vb bas", "Vue": "vue", "Zig": "zig",
-}  # fmt: skip
-LANGUAGE_OF = {extension: name for name, extensions in LANGUAGES.items() for extension in extensions.split()}
 
 THIRD_PARTY_FOLDERS = {
     "node_modules", "bower_components", "vendor", "third_party", ".venv", "venv", "site-packages", "Pods",
@@ -100,11 +90,7 @@ def reason_to_skip(folder, relative, versioned):
     return None
 
 
-def count_lines(path):
-    """Number of lines, or None for a binary file."""
-    content = path.read_bytes()
-    if b"\0" in content[:8192]:
-        return None
+def count_lines(content):
     return content.count(b"\n") + (not content.endswith(b"\n") and bool(content))
 
 
@@ -136,14 +122,16 @@ def is_test(path):
 
 
 def read_source(folder, relative, changes):
-    """Describe a source file, or return None when its language is unknown."""
-    language = LANGUAGE_OF.get(PurePosixPath(relative).suffix.lstrip(".").lower())
-    if language is None:
+    """Describe a source file, or return None when it is not code."""
+    content = (folder / relative).read_bytes()
+    start = content[:FIRST_BYTES]
+    language = language_of(relative, start)
+    if language is None or not content:
         return None
     return {
         "path": relative,
         "language": language,
-        "lines": count_lines(folder / relative),
+        "lines": None if b"\0" in start else count_lines(content),
         "changes": changes[relative],
         "sensitive": bool(SENSITIVE.search(relative)),
     }
@@ -164,7 +152,9 @@ def read_sources(folder, files, changes, versioned):
             skipped["unreadable"] += 1
             continue
         if source and source["lines"] is None:
-            skipped["binary"] += 1
+            # An image or an archive is not a program that could not be read.
+            if not source["language"].startswith("Other"):
+                skipped["binary"] += 1
         elif source:
             sources.append(source)
     return sources, own_files, dict(skipped)

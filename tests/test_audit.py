@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tests.support import FolderTest
 
-AUDIT = Path(__file__).resolve().parent.parent / "scripts" / "audit.py"
+AUDIT = Path(__file__).resolve().parent.parent / "skills" / "audit" / "scripts" / "audit.py"
 
 
 class AuditFlowTest(FolderTest):
@@ -21,7 +21,7 @@ class AuditFlowTest(FolderTest):
         self.write("src/app.py", "one\ntwo\n")
         self.git("init", "--quiet")
         self.commit_all()
-        started = self.step("start", self.root)
+        started = self.step("start", self.root, "--adapter", "claude-code")
         run = Path(started["run"])
         self.addCleanup(lambda: run.exists() and self.step("close", run))
         self.assertTrue(started["report"]["needs_consent"])
@@ -43,8 +43,9 @@ class AuditFlowTest(FolderTest):
         merged = self.step("merge", run)
         self.assertEqual((merged["to_verify"], len(merged["rejected"])), (2, 1))
         self.assertEqual(merged["missing_answers"], ["security"])
-        review = json.loads((run / "review.json").read_text())
-        refuted = next(item["id"] for item in review["findings"] if item["title"] == "False alarm")
+        merged_findings = json.loads((run / "merged.json").read_text())["findings"]
+        self.assertIn("False alarm", Path(merged["verify_file"]).read_text())
+        refuted = next(item["id"] for item in merged_findings if item["title"] == "False alarm")
         (run / "verdict.json").write_text(json.dumps({"verdicts": [{"id": refuted, "verdict": "refuted"}]}))
 
         (run / "files_read.txt").write_text("src/app.py\nsrc/app.py\n")
@@ -63,6 +64,29 @@ class AuditFlowTest(FolderTest):
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.step("close", run)
         self.assertFalse(run.exists())
+
+    def test_any_agent_can_deliver_and_correct_its_answer(self):
+        self.write("src/app.py", "one\ntwo\n")
+        run = Path(self.step("start", self.root)["run"])
+        self.addCleanup(lambda: run.exists() and self.step("close", run))
+        planned = self.step("plan", run, "--only", "code")["assignments"][0]
+        self.assertEqual(planned["level"], "medium")
+        self.assertIn(f'check "{run}" code', Path(planned["file"]).read_text())
+        self.assertEqual(self.step("check", run, "code", code=2)["error"], "invalid_answer")
+
+        item = {"pillar": "dry", "severity": "low", "file": "src/app.py", "line": 1, "title": "t", "reason": "r"}
+        answer = run / "findings" / "code.json"
+        for quote, expected in (("invented", "rejected"), ("one", "saved")):
+            content = {"run": str(run), "assignment": "code", "findings": [{**item, "quote": quote}]}
+            answer.write_text("```json\n" + json.dumps(content) + "\n```")
+            self.assertIn(expected, self.step("check", run, "code"))
+
+        self.step("merge", run)
+        (run / "verdict.json").write_text(json.dumps({"run": str(run), "verdicts": []}))
+        self.assertIn("saved", self.step("check", run, "verifier"))
+        coverage = self.step("finish", run)["coverage"]
+        self.assertIsNone(coverage["files_read"])
+        self.assertEqual(coverage["reading_limits"], "only_requested")
 
     def test_a_failed_start_leaves_no_folder_behind(self):
         self.write("notes.txt", "x")

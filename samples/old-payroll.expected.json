@@ -1,0 +1,13 @@
+[
+  {"file": "PAYROLL.CBL", "lines": [37, 38], "defect": "nobody checks the status after opening the files"},
+  {"file": "PAYROLL.CBL", "lines": [59], "defect": "nobody checks the status after writing the payment"},
+  {"file": "PAYROLL.CBL", "lines": [57, 24], "defect": "amount cut when moved to a smaller field"},
+  {"file": "PAYROLL.CBL", "lines": [49], "defect": "division by zero days without ON SIZE ERROR"},
+  {"file": "PAYROLL.CBL", "lines": [30], "defect": "password in the code"},
+  {"file": "PAYROLL.CBL", "lines": [21, 31, 51, 52, 32], "defect": "two-digit years"},
+  {"file": "PAYROLL.CBL", "lines": [40, 46], "defect": "PERFORM THRU with GO TO"},
+  {"file": "PAYROLL.CBL", "lines": [50, 54], "defect": "magic numbers in the calculation"},
+  {"file": "NIGHTLY", "lines": [1], "defect": "password in the job"},
+  {"file": "NIGHTLY", "lines": [2, 3], "defect": "old payment file deleted before the new one is ready"},
+  {"file": "NIGHTLY", "lines": [7], "defect": "bank step runs even when the payroll fails"}
+]
