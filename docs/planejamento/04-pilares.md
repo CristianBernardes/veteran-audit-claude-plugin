@@ -48,4 +48,4 @@ Origem: os padrões de qualidade que o Cristian exige nos próprios sistemas, re
 | Média | Dificulta manter ou falha em caso específico |
 | Baixa | Melhoria localizada |
 
-Pilar de estilo não passa de **média**, salvo se causar defeito comprovado. Isso evita que nome de variável dispute espaço com injeção de SQL.
+Pilar de estilo não passa de **média**. Se o problema de estilo causa um defeito comprovado, o achado vai para o pilar do defeito. Isso evita que nome de variável dispute espaço com injeção de SQL.

@@ -22,7 +22,7 @@
 
 - **Dado** que existe uma pasta de anotações ignorada, como `.docs`, **então** o relatório vai para ela.
 - **Dado** que não existe, **então** o plugin propõe criar `.docs/` já protegida e espera meu "sim".
-- **Depois** de gravar, o Git confirma que o arquivo está ignorado. Se não estiver, o arquivo é retirado e eu sou avisado.
+- **Antes** de gravar, o Git confirma que o arquivo será ignorado. Se não for, nada é gravado e eu sou avisado.
 - **Dado** que já existe um `SCRATCHPAD.md` meu ali, **então** o texto que escrevi é preservado.
 
 ## H4. Funcionar com o que tenho

@@ -27,6 +27,18 @@ Resultados em [Provas técnicas](08-provas-tecnicas.md).
 - **Armadilhas:** repositório com hook, atalho para fora e texto tentando comandar o modelo.
 - **Projetos reais:** só depois, e nenhum resultado de terceiros é publicado.
 
+### Resultado da fase 2 (31/12/2026)
+
+- 50 testes unitários passando no Linux, em Python 3.9 e 3.12. Windows e macOS ainda não foram testados.
+- **Os testes foram testados:** desligamos 24 trechos de proteção, um por vez, em cópias descartáveis. Os testes perceberam 23. O outro era uma checagem redundante, que foi removida.
+- Um teste achou um defeito real: a senha em `$config['senha'] => '...'` não era mascarada.
+- Fluxo completo por URL com um repositório público, do download ao relatório ignorado pelo Git.
+- A leitura de SARIF foi testada com exemplos montados e com o do `claude-security`. Falta conferir com a saída real das quatro ferramentas, na fase 3.
+
+### Praticar o que se prega
+
+O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar sozinho: nomes, tamanho e complexidade das funções, segurança e ordem. Antes de publicar, o Veteran Audit avalia a si mesmo.
+
 ## Riscos
 
 | Risco | Resposta |

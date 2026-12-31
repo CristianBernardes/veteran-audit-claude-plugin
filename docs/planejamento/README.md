@@ -2,7 +2,7 @@
 
 > "Não temas, porque eu sou contigo." (Isaías 41:10)
 
-**Estado:** aprovado pelo Cristian em 31/12/2026. Fase 1 concluída.
+**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 e 2 concluídas.
 **Data:** 31/12/2026.
 
 Leia nesta ordem:

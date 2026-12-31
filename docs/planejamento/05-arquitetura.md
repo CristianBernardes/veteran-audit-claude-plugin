@@ -17,7 +17,7 @@
  5. Consolidar    script   confere arquivo e linha, junta repetidos, mascara segredos
  6. Verificar     agente   tenta refutar os achados críticos e altos
  7. Escrever      sessão   SCRATCHPAD.md no idioma da conversa
- 8. Proteger      script   confirma que o Git ignora o arquivo; apaga a cópia temporária
+ 8. Proteger      script   confirma que o Git ignora o arquivo, grava e apaga a cópia temporária
 ```
 
 Os auditores A a D começam **antes** da etapa 4c, porque o `claude-security` ocupa a sessão até terminar. Ele faz a própria confirmação de custo, e o nosso plugin nunca responde por ela.
@@ -60,17 +60,31 @@ O critério é o custo do erro: tarefa mecânica vai para script, leitura em vol
 
 ```json
 {
-  "pilar": "seguranca",
-  "severidade": "alta",
-  "arquivo": "src/pedidos.php",
-  "linha": 42,
-  "titulo": "Consulta SQL montada com texto do usuário",
-  "motivo": "O parâmetro 'busca' chega à consulta sem tratamento",
-  "correcao": "Usar parâmetro vinculado",
-  "cwe": "CWE-89",
-  "fontes": ["auditor-e", "semgrep"]
+  "pillar": "security",
+  "severity": "high",
+  "file": "src/pedidos.php",
+  "line": 42,
+  "title": "Consulta SQL montada com texto do usuário",
+  "reason": "O parâmetro 'busca' chega à consulta sem tratamento",
+  "scenario": "Quem altera o parâmetro lê os pedidos de outros clientes",
+  "fix": "Usar parâmetro vinculado",
+  "cwe": "CWE-89"
 }
 ```
+
+O código e os nomes dos campos ficam em inglês, porque o projeto é internacional. O texto segue o idioma da conversa. A fonte é acrescentada pelo script.
+
+### Como os repetidos são juntados
+
+| Situação | O que o script faz |
+|---|---|
+| Mesma fraqueza (CWE), fontes diferentes, até 3 linhas de distância | Junta e cita as fontes |
+| Mesma linha e mesmo título | Junta |
+| Mesma linha, defeitos diferentes | Mantém os dois e marca o par para o verificador ler o código |
+
+A terceira regra existe porque uma linha pode ter dois defeitos de verdade: na prova técnica, a mesma chamada tinha injeção de comando **e** falta de limite de tempo.
+
+As ferramentas externas são lidas pelo formato SARIF, que todas exportam. Do `claude-security` lemos o JSONL, porque o SARIF dele não distingue crítico de alto.
 
 ## Relatório
 
@@ -89,7 +103,7 @@ O critério é o custo do erro: tarefa mecânica vai para script, leitura em vol
 4. **URL:** a mesma regra na pasta em que a pessoa está, em subpasta com o nome do repositório.
 5. **Pasta sem Git:** cria `.docs/` do mesmo jeito, para já nascer protegida.
 
-Depois de gravar, confere com o Git que o arquivo está ignorado e não é rastreado.
+**Antes** de gravar, confere com o Git que o arquivo será ignorado. Se não for, nada chega ao disco.
 
 **`SCRATCHPAD.md` já existente:** a parte do plugin fica entre marcadores próprios, e só ela é atualizada.
 
@@ -99,7 +113,7 @@ Depois de gravar, confere com o Git que o arquivo está ignorado e não é rastr
 .claude-plugin/   manifesto e marketplace
 skills/audit/     o comando e o roteiro
 agents/           auditores e verificador, só com leitura
-scripts/          preparar, inventariar, consolidar, proteger
+scripts/          prepare, inventory, consolidate e protect; o que eles dividem fica em common/
 tests/            testes dos scripts e projetos com defeitos plantados
 README.md, README.pt-BR.md, README.es.md
 ```
