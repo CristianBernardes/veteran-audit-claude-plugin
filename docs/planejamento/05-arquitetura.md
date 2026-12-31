@@ -1,0 +1,105 @@
+# 5. Arquitetura
+
+## Fluxo
+
+```text
+ pasta ou URL
+      |
+ 1. Preparar      script   valida o alvo; se URL, baixa em pasta temporária
+ 2. Inventariar   script   linguagens, tamanho, arquivos centrais, ferramentas
+      |
+ 3. Confirmar     pessoa   vê escopo e profundidade, diz sim ou não
+      |
+      +-- 4a. Ferramentas        script   Gitleaks, Semgrep, OSV-Scanner, Trivy
+      +-- 4b. Auditores A a D    agentes  pilares, em paralelo
+      +-- 4c. Segurança          claude-security OU auditor E
+      |
+ 5. Consolidar    script   confere arquivo e linha, junta repetidos, mascara segredos
+ 6. Verificar     agente   tenta refutar os achados críticos e altos
+ 7. Escrever      sessão   SCRATCHPAD.md no idioma da conversa
+ 8. Proteger      script   confirma que o Git ignora o arquivo; apaga a cópia temporária
+```
+
+## Quem faz o quê
+
+O critério é o custo do erro: tarefa mecânica vai para script, leitura em volume para o modelo intermediário, julgamento difícil para o mais forte.
+
+| Etapa | Executor | Motivo |
+|---|---|---|
+| Inventário, consolidação, conferência, proteção | Script | Resposta exata, sem gastar tokens |
+| Resumir manifestos, configuração e documentação | `haiku` | Volume alto, julgamento baixo |
+| Auditores A a E | `sonnet` | Lê bastante código com bom julgamento |
+| Refutar achados críticos e altos | `opus` | Poucos itens, erro caro |
+| Visão geral da arquitetura, só na profunda | `fable`, ou `opus` se indisponível | Raciocínio longo sobre o todo |
+| Conversa e relatório | Modelo da sessão | Já tem o contexto e o idioma |
+
+- Usamos os apelidos (`haiku`, `sonnet`, `opus`, `fable`), não versões fixas, para acompanhar os lançamentos.
+- O Fable fica fora da parte de segurança: a documentação do `claude-security` avisa que as proteções dele podem marcar esse tipo de pedido e repassá-lo ao Opus.
+- O `claude-security` escolhe os próprios modelos: a maior parte dele roda no modelo da sessão.
+- A distribuição acima é hipótese. A fase 4 mede e ajusta.
+
+## Economia de tokens
+
+1. **Script antes de modelo.** O auditor recebe a lista pronta, não procura o que ler.
+2. **Prioridade de leitura.** Primeiro entradas externas, autenticação, dinheiro, dados e os arquivos grandes que mais mudam. Gerados, mínimos e bibliotecas embutidas ficam fora.
+3. **Cada arquivo vai a poucos auditores.** Quem avalia testes não relê a camada de banco.
+4. **Resposta curta e estruturada.** O auditor devolve achados, não redação nem trechos longos.
+5. **Verificação só no que é caro errar:** críticos e altos.
+6. **Sem trabalho dobrado:** com o `claude-security`, o auditor E não roda.
+7. **Contexto isolado.** Os auditores não herdam a conversa.
+
+| Profundidade | Leitura | Agentes |
+|---|---|---|
+| Rápida | Ferramentas e arquivos centrais | Um auditor geral e a verificação |
+| Padrão | Arquivos prioritários de cada grupo | Auditores A a E e a verificação |
+| Profunda | O máximo possível, em lotes | Os da padrão, com mais lotes, e a visão de arquitetura |
+
+## Formato de um achado
+
+```json
+{
+  "pilar": "seguranca",
+  "severidade": "alta",
+  "arquivo": "src/pedidos.php",
+  "linha": 42,
+  "titulo": "Consulta SQL montada com texto do usuário",
+  "motivo": "O parâmetro 'busca' chega à consulta sem tratamento",
+  "correcao": "Usar parâmetro vinculado",
+  "cwe": "CWE-89",
+  "fontes": ["auditor-e", "semgrep"]
+}
+```
+
+## Relatório
+
+1. **Resumo:** o que é o projeto, o veredito em três linhas e o que corrigir primeiro
+2. **Quadro dos pilares:** situação e quantidade de achados
+3. **Achados:** por severidade, com local, motivo e correção
+4. **Pontos fortes:** o que preservar, também com evidência
+5. **Cobertura:** lido, amostrado, não avaliado e ferramentas ausentes
+6. **Identificação:** data, commit, profundidade e versões
+
+## Onde o relatório é gravado
+
+1. **Projeto com Git:** procura pasta de anotações existente e ignorada, começando por `.docs`. Pastas de dependências, build e cache não servem, porque são apagadas.
+2. **Não há pasta assim:** propõe criar `.docs/` com um `.gitignore` interno contendo `*`. A pasta ignora a si mesma, sem alterar nenhum arquivo versionado do projeto.
+3. **`.docs` existe e é versionada:** não usa. Propõe outro nome.
+4. **URL:** a mesma regra na pasta em que a pessoa está, em subpasta com o nome do repositório.
+5. **Pasta sem Git:** cria `.docs/` do mesmo jeito, para já nascer protegida.
+
+Depois de gravar, confere com o Git que o arquivo está ignorado e não é rastreado.
+
+**`SCRATCHPAD.md` já existente:** a parte do plugin fica entre marcadores próprios, e só ela é atualizada.
+
+## Estrutura prevista
+
+```text
+.claude-plugin/   manifesto e marketplace
+skills/audit/     o comando e o roteiro
+agents/           auditores e verificador, só com leitura
+scripts/          preparar, inventariar, consolidar, proteger
+tests/            testes dos scripts e projetos com defeitos plantados
+README.md, README.pt-BR.md, README.es.md
+```
+
+Um comando só, com argumentos, em vez de um comando por pilar.

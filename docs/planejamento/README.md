@@ -1,0 +1,18 @@
+# Planejamento do Veteran Audit
+
+> "Não temas, porque eu sou contigo." (Isaías 41:10)
+
+**Estado:** proposta, aguardando aprovação do Cristian. Nenhum código foi escrito.
+**Data:** 31/12/2026. O nome é provisório.
+
+Leia nesta ordem:
+
+1. [Visão e escopo](01-visao-e-escopo.md): o problema, para quem é e o que fica de fora
+2. [Requisitos](02-requisitos.md): regras de negócio, funcionais e não funcionais
+3. [Histórias de usuário](03-historias-de-usuario.md): com critérios de aceite
+4. [Pilares](04-pilares.md): o que o plugin avalia e como decide
+5. [Arquitetura](05-arquitetura.md): fluxo, modelos, economia de tokens e relatório
+6. [Segurança e ética](06-seguranca-e-etica.md): ameaças ao próprio plugin e limites
+7. [Plano de entrega](07-plano-de-entrega.md): fases, testes, riscos e decisões pendentes
+
+A linguagem dos scripts só aparece no último documento, de propósito: primeiro o problema, depois a ferramenta.
