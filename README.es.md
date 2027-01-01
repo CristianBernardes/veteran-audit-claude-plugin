@@ -66,7 +66,7 @@ Una ejecución de cada uno, en Linux con Claude Code, profundidad `standard`, el
 |---|---|---|---|
 | [`flawed-shop`](samples/flawed-shop), 17 defectos plantados | 17 encontrados | 2min13s | US$ 0,75 |
 | [`old-payroll`](samples/old-payroll), COBOL y JCL, 11 defectos plantados | 11 encontrados | 2min20s | US$ 0,76 |
-| [`sound-ledger`](samples/sound-ledger), bien escrito | Ningún hallazgo crítico o alto, y un defecto real, aún por corregir | 1min24s | US$ 0,46 |
+| [`sound-ledger`](samples/sound-ledger), bien escrito | Ningún hallazgo crítico o alto, y un defecto real, ya corregido | 1min24s | US$ 0,46 |
 
 Una ejecución anterior en `flawed-shop`, con la versión en Python, encontró 16 de 17. Los ejemplos son pequeños, y quien plantó los defectos también escribió las listas: es una buena señal, no una medida de calidad. Un proyecto real cuesta más.
 

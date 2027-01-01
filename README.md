@@ -66,7 +66,7 @@ One run each, on Linux with Claude Code, `standard` depth, on 2027-01-01, with t
 |---|---|---|---|
 | [`flawed-shop`](samples/flawed-shop), 17 planted defects | 17 found | 2min13s | US$ 0.75 |
 | [`old-payroll`](samples/old-payroll), COBOL and JCL, 11 planted defects | 11 found | 2min20s | US$ 0.76 |
-| [`sound-ledger`](samples/sound-ledger), carefully written | No critical or high finding, and one real defect, still to be fixed | 1min24s | US$ 0.46 |
+| [`sound-ledger`](samples/sound-ledger), carefully written | No critical or high finding, and one real defect, now fixed | 1min24s | US$ 0.46 |
 
 An earlier run on `flawed-shop`, with the version in Python, found 16 of 17. These samples are small, and the person who planted the defects also wrote the checklists: this is a good sign, not a measure of quality. A real project costs more.
 

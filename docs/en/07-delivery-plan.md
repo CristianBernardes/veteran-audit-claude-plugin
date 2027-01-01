@@ -193,7 +193,7 @@ Everything was ported part by part, and the Python version was only removed afte
 | 28 protections turned off, one at a time | The tests notice all of them; 8 had no test of their own, and now have one |
 | `flawed-shop`, in Claude Code | 17 of 17, 2min13s, US$ 0.75 |
 | `old-payroll`, in Claude Code | 11 of 11, 2min20s, US$ 0.76 |
-| `sound-ledger`, in Claude Code | No critical or high finding, 1min24s, US$ 0.46. One medium finding was reproduced: when the commit fails, the transfer stays pending and may be saved later |
+| `sound-ledger`, in Claude Code | No critical or high finding, 1min24s, US$ 0.46. One medium finding was reproduced: when the commit fails, the transfer stayed pending and could be saved later. Fixed after this run, with a test |
 
 - **What got lighter:** each hook went from 24 ms to 2 ms, and the steps of an audit run about ten times faster. The time and the cost of the models are the same.
 - **What changed on purpose:** the home of another user (`~name`) and paths that are not UTF-8 are refused, and a failure of the disk becomes an explained error.
