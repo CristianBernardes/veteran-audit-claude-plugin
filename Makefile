@@ -1,15 +1,26 @@
 # Everything that must pass before a commit. It needs Rust, and uv for the Python part: https://docs.astral.sh/uv/
-.PHONY: check rust python
-check: rust python
+# The parts do not depend on each other, so they run at the same time.
+MAKEFLAGS += --jobs=4 --output-sync=target
+
+.PHONY: check format rust ruff mypy unittest unittest-oldest
+check: format rust ruff mypy unittest unittest-oldest
+
+format:
+	+cargo fmt --check
 
 rust:
-	cargo fmt --check
-	cargo clippy --all-targets -- -D warnings
-	cargo test --quiet
+	+cargo clippy --quiet --all-targets -- -D warnings
+	+cargo test --quiet
 
-python:
+ruff:
 	uvx ruff format --check .
 	uvx ruff check .
+
+mypy:
 	uvx mypy
+
+unittest:
 	python3 -m unittest
+
+unittest-oldest:
 	uv run --no-project --python 3.9 python -m unittest
