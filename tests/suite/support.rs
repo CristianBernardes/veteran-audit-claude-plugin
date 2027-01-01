@@ -1,9 +1,10 @@
 //! What the tests share.
 
 use std::fs::{self, Permissions};
+use std::io::Write;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -102,4 +103,25 @@ pub fn coverage(changes: Value) -> Value {
     });
     merge(&mut fields, changes);
     fields
+}
+
+/// Our real program, with its temporary files in a folder of the test.
+pub fn program(temporary: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_veteran-audit"));
+    command.env("TMPDIR", temporary);
+    command
+}
+
+/// Run a hook as Claude Code does, with the event in the standard input.
+pub fn hook(command: &mut Command, name: &str, event: &str) -> Output {
+    let command = command.args(["hook", name]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut running = command.spawn().unwrap();
+    running.stdin.take().unwrap().write_all(event.as_bytes()).unwrap();
+    running.wait_with_output().unwrap()
+}
+
+/// What a hook printed, or None when it had nothing to say.
+pub fn reply_of(output: &Output) -> Option<Value> {
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    (!output.stdout.is_empty()).then(|| serde_json::from_slice(&output.stdout).unwrap())
 }

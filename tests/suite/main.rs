@@ -1,9 +1,13 @@
 //! Every test uses real folders and repositories. Nothing here uses the network.
 
 mod answers;
+mod audit;
+mod collect;
+mod documents;
 mod draft;
 mod findings;
 mod git;
+mod guard;
 mod guidance;
 mod inventory;
 mod languages;
