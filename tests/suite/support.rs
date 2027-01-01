@@ -5,7 +5,9 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use serde_json::{Value, json};
 use tempfile::TempDir;
+use veteran_audit::contracts::Finding;
 
 /// Built in pieces so that secret scanners do not mistake the tests for a leak.
 pub fn fake_github_token() -> String {
@@ -74,4 +76,20 @@ pub fn script(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, format!("#!/bin/sh\n{text}\n")).unwrap();
     fs::set_permissions(path, Permissions::from_mode(0o755)).unwrap();
+}
+
+/// A finding that was already accepted, with some fields changed by the test.
+pub fn finding(changes: Value) -> Finding {
+    let mut fields = json!({
+        "id": "V1", "pillar": "security", "severity": "high", "file": "a.py", "line": 1,
+        "title": "Problem", "reason": "Because", "sources": ["auditor-code"],
+    });
+    merge(&mut fields, changes);
+    serde_json::from_value(fields).unwrap()
+}
+
+/// Write the fields of `changes` over those of `fields`.
+pub fn merge(fields: &mut Value, changes: Value) {
+    let Value::Object(changes) = changes else { panic!("the changes must be an object") };
+    fields.as_object_mut().unwrap().extend(changes);
 }
