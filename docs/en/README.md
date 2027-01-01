@@ -4,7 +4,7 @@ English · [Português](../pt-BR/README.md) · [Español](../es/README.md)
 
 > "Fear not, for I am with you." (Isaiah 41:10)
 
-**Status:** approved by Cristian on 2026-12-31. Phases 1 to 4 are done, with local models as an experimental feature.
+**Status:** approved by Cristian on 2026-12-31. Phases 1 to 4 are done, with local models as an experimental feature. Ported to Rust on 2027-01-01.
 **Date:** 2026-12-31.
 
 Read in this order:
@@ -19,4 +19,4 @@ Read in this order:
 8. [Technical trials](08-technical-trials.md): what was tested before building
 9. [Who we learned from](09-references.md): the projects that inspired us
 
-The language of the scripts appears only in the delivery plan, on purpose: first the problem, then the tool.
+The language of the program appears only in the delivery plan, on purpose: first the problem, then the tool.

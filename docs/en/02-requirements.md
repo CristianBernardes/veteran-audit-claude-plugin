@@ -44,8 +44,8 @@ Priority: **D** = must be in the first version, **P** = may come later.
 |---|---|---|
 | RNF01 | **Security:** nothing from the assessed project is executed | Test project with traps (hooks, install scripts) |
 | RNF02 | **Privacy:** the plugin does not collect data or send it to any server of ours. The README explains what goes to Anthropic and to external tools | Review of the code and the README |
-| RNF03 | **Economy:** what a script can solve does not go to a model, and each step uses the cheapest model that can handle it | Tokens measured per step |
-| RNF04 | **Portability:** Linux, macOS and Windows | Tested on each before declaring support |
+| RNF03 | **Economy:** what a program can solve does not go to a model, and each step uses the cheapest model that can handle it | Tokens measured per step |
+| RNF04 | **Portability:** Linux, macOS and Windows | Tested on each before declaring support. Today, only Linux x86_64 |
 | RNF05 | **Resilience:** the failure of a tool or agent does not bring the assessment down; it becomes a declared gap | Test that simulates the failure |
 | RNF06 | **Concision:** a one-screen summary, findings in order of priority | Format test |
 | RNF07 | **Language independence:** from the oldest to those that do not exist yet; specific tools only add to it | Test projects in different languages |

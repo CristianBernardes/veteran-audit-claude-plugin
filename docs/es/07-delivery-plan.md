@@ -9,7 +9,7 @@ Cada fase termina funcionando, probada y aprobada por Cristian antes de la sigui
 | 2. Base sin modelo | Preparar, inventariar, consolidar, proteger | Pruebas pasando, incluidas las trampas |
 | 3. Auditoría | Comando, auditores, verificador e informe | Evalúe un proyecto local y uno por URL, de principio a fin |
 | 4. Cualquier IA | Núcleo separado de los adaptadores, cualquier lenguaje, prueba con OpenCode y Ollama | El mismo proyecto evaluado por más de una IA |
-| 5. Calibración y mejoras | Comparar con la auditoría anterior, buscar defectos hermanos, nota por script, nuevos socios; medir aciertos y falsas alarmas | Resultados anotados, buenos o malos |
+| 5. Calibración y mejoras | Comparar con la auditoría anterior, buscar defectos hermanos, nota por el programa, nuevos socios; medir aciertos y falsas alarmas | Resultados anotados, buenos o malos |
 | 6. Más herramientas | Codex, Copilot y Gemini, cada uno con su marcador | Ninguna herramienta declarada sin prueba |
 | 7. Publicación | Logo, READMEs, licencia MIT, repositorio público, artículo | Instalación limpia siguiendo solo el README |
 
@@ -24,7 +24,7 @@ Resultados en [Pruebas técnicas](08-technical-trials.md).
 
 ## Pruebas
 
-- **Scripts:** pruebas unitarias de lo que causa daño real: validación de URL, elección de la carpeta, enmascaramiento de secretos, comprobación de línea, conservación del texto de la persona.
+- **Programa:** pruebas unitarias de lo que causa daño real: validación de URL, elección de la carpeta, enmascaramiento de secretos, comprobación de línea, conservación del texto de la persona.
 - **Proyectos plantados:** pequeños, en lenguajes distintos, con defectos conocidos. Uno de ellos está bien hecho, para medir falsas alarmas.
 - **Trampas:** repositorio con hook, enlace simbólico hacia fuera y texto que intenta mandar al modelo.
 - **Proyectos reales:** solo después, y no se publica ningún resultado de terceros.
@@ -79,7 +79,7 @@ OpenCode con Ollama, `flawed-shop`, profundidad estándar, en una RTX 5090. Info
 | Qwen3 Coder 30B, después de la corrección | 1 | 9 de 17 | 3min21s | Sí |
 | | 2 | Sin informe válido | 2min41s | No: escribió por su cuenta en la carpeta del proyecto |
 | | 3 | 9 de 17 | 3min03s | Sí |
-| Qwen3 Coder 30B, con el borrador hecho por el script | 1 | 8 de 17 | 2min13s | Sí, en inglés: tradujo en un archivo que no se usó |
+| Qwen3 Coder 30B, con el borrador hecho por el programa | 1 | 8 de 17 | 2min13s | Sí, en inglés: tradujo en un archivo que no se usó |
 | | 2 | Sin informe | 3min15s | No: saltó el verificador y se detuvo |
 | | 3 | 5 de 17 | 2min45s | Sí, pero después escribió encima del archivo |
 | Qwen3 Coder 30B, después del análisis de seguridad (`1e12832`) | 1 | 10 de 17, uno en parte | 2min36s | Sí, en inglés |
@@ -89,12 +89,12 @@ Lo que cambió en el núcleo por estas ejecuciones:
 
 - Cada etapa devuelve en `next` la próxima acción, porque el modelo menor salta etapas de un guion largo.
 - `merge` y `finish` se niegan a seguir sin las respuestas; `save` rechaza un informe que olvidó un hallazgo; `close` se niega a borrar un informe que no se guardó.
-- El script descubre si está en Claude Code, porque el modelo local respondió mal.
+- El programa descubre si está en Claude Code, porque el modelo local respondió mal.
 - `finish` escribe el informe entero, y la persona recibe ese texto antes de que el modelo lo traduzca.
 
 En las tres ejecuciones con el borrador, Git no vio ningún informe. Lo que sigue mal:
 
-- **Riesgo abierto, pérdida de notas:** en la ejecución 3, el modelo grabó la traducción directamente en `.docs/SCRATCHPAD.md`, sin pasar por `save`. Si la persona ya tuviera notas en ese archivo, se borrarían. En la prueba el archivo era solo nuestro. Sin hooks, el script no puede impedirlo.
+- **Riesgo abierto, pérdida de notas:** en la ejecución 3, el modelo grabó la traducción directamente en `.docs/SCRATCHPAD.md`, sin pasar por `save`. Si la persona ya tuviera notas en ese archivo, se borrarían. En la prueba el archivo era solo nuestro. Sin hooks, el programa no puede impedirlo.
 - En la ejecución 2, el modelo repitió nombres de pilares que no existen. El rechazo no listaba los nombres aceptados; ahora los lista.
 - En la ejecución 3, se rechazaron 22 respuestas de los auditores, y casi todo lo que quedó vino de las herramientas externas.
 
@@ -138,7 +138,7 @@ Ejecución en una copia sin los ejemplos, profundidad estándar: 3min05s, US$ 1,
 | Clave privada en `tests/test_masking.py` | Falsa alarma: era texto de prueba. Se armó en pedazos |
 | Carpetas `samples/` y `assets/` inexistentes | Falsa alarma: la copia no las tenía |
 
-El resumen del informe contó 7 hallazgos altos y listó 5, porque el modelo escribía el conteo. Ahora quien cuenta es el script.
+El resumen del informe contó 7 hallazgos altos y listó 5, porque el modelo escribía el conteo. Ahora quien cuenta es el programa.
 
 ### Lo que encontró `claude-security` (31/12/2026)
 
@@ -193,12 +193,12 @@ Todo se migró parte por parte, y la versión en Python solo salió después de 
 | 28 protecciones desactivadas, una por vez | Las pruebas notan todas; 8 no tenían prueba propia, y ahora la tienen |
 | `flawed-shop`, en Claude Code | 17 de 17, 2min13s, US$ 0,75 |
 | `old-payroll`, en Claude Code | 11 de 11, 2min20s, US$ 0,76 |
-| `sound-ledger`, en Claude Code | Ningún hallazgo crítico o alto, 1min24s, US$ 0,46 |
+| `sound-ledger`, en Claude Code | Ningún hallazgo crítico o alto, 1min24s, US$ 0,46. Un hallazgo medio se reprodujo: cuando el commit falla, la transferencia queda pendiente y puede grabarse después |
 
 - **Lo que quedó más liviano:** cada hook bajó de 24 ms a 2 ms, y las etapas de una auditoría corren unas diez veces más rápido. El tiempo y el costo de los modelos son los mismos.
 - **Lo que cambió a propósito:** la carpeta de otro usuario (`~nombre`) y las rutas que no son UTF-8 se rechazan, y una falla del disco se vuelve un error explicado.
 - **Lo que se perdió:** macOS y Windows, que nunca se habían probado, quedan fuera hasta que exista un programa compilado y probado en ellos.
-- Las cuatro herramientas externas no estaban instaladas en estas ejecuciones.
+- Las cuatro herramientas externas no estaban instaladas en estas ejecuciones, y el modelo local no se midió de nuevo.
 
 ## Riesgos
 

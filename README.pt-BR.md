@@ -53,22 +53,22 @@ Se estiverem instalados, ele também roda [Gitleaks](https://github.com/gitleaks
 
 ## Por que dá para conferir
 
-- Todo achado de um auditor cita a linha. Um script procura esse texto no arquivo e recusa o achado se ele não estiver lá.
+- Todo achado de um auditor cita a linha. Um programa procura esse texto no arquivo e recusa o achado se ele não estiver lá.
 - Os achados críticos e altos vão para um segundo agente, que tenta refutá-los.
 - O que não foi examinado aparece como lacuna, nunca como bom resultado.
 - Não há nota de 0 a 100. Modelos variam entre execuções, e um número prometeria uma precisão que não existe.
 
 ## Resultados medidos
 
-Uma rodada de cada, no Linux com o Claude Code, profundidade `standard`, em 31/12/2026. O custo é o informado pelo Claude Code.
+Uma rodada de cada, no Linux com o Claude Code, profundidade `standard`, em 01/01/2027, já com a versão em Rust. O custo é o informado pelo Claude Code.
 
 | Projeto | Resultado | Tempo | Custo |
 |---|---|---|---|
-| [`flawed-shop`](samples/flawed-shop), 17 defeitos plantados | 17 encontrados | 2min25s | US$ 0,81 |
-| [`old-payroll`](samples/old-payroll), COBOL e JCL, 11 defeitos plantados | 11 encontrados, e mais 2 que não tínhamos visto | 2min12s | US$ 0,68 |
-| [`sound-ledger`](samples/sound-ledger), bem escrito | Nenhum alarme falso grave, e um defeito real, já corrigido | 1min19s | US$ 0,41 |
+| [`flawed-shop`](samples/flawed-shop), 17 defeitos plantados | 17 encontrados | 2min13s | US$ 0,75 |
+| [`old-payroll`](samples/old-payroll), COBOL e JCL, 11 defeitos plantados | 11 encontrados | 2min20s | US$ 0,76 |
+| [`sound-ledger`](samples/sound-ledger), bem escrito | Nenhum achado crítico ou alto, e um defeito real, ainda por corrigir | 1min24s | US$ 0,46 |
 
-Uma rodada anterior no `flawed-shop` achou 16 de 17. Em 01/01/2027, já em Rust, achou 17 de novo, e 11 no `old-payroll`. Os exemplos são pequenos, e quem plantou os defeitos também escreveu as listas: é um bom sinal, não uma medida de qualidade. Um projeto real custa mais.
+Uma rodada anterior no `flawed-shop`, com a versão em Python, achou 16 de 17. Os exemplos são pequenos, e quem plantou os defeitos também escreveu as listas: é um bom sinal, não uma medida de qualidade. Um projeto real custa mais.
 
 ## Onde funciona
 
@@ -85,7 +85,7 @@ Uma rodada anterior no `flawed-shop` achou 16 de 17. Em 01/01/2027, já em Rust,
 A auditoria também roda com um modelo no seu computador, pelo [OpenCode](https://opencode.ai) e pelo [Ollama](https://ollama.com). É **experimental**: serve como primeira olhada, nunca como palavra final.
 
 - **Qualidade:** no `flawed-shop`, o Qwen3 Coder 30B achou de 5 a 11 dos 17 defeitos plantados. O Claude Code achou 17. Algumas rodadas terminaram sem relatório.
-- **Suas anotações:** em duas rodadas, o modelo escreveu direto em `.docs/SCRATCHPAD.md`, por fora do nosso script. Se você tem anotações ali, guarde uma cópia.
+- **Suas anotações:** em duas rodadas, o modelo escreveu direto em `.docs/SCRATCHPAD.md`, por fora do nosso programa. Se você tem anotações ali, guarde uma cópia.
 - **Placa de vídeo:** com 32 GB, o modelo cabe inteiro. Uma RTX 5090 escreveu 264 tokens por segundo num teste curto.
 - **Configuração:** temperatura 0,2, contexto de 64 mil tokens e permissão de leitura em `/tmp/veteran-audit-*`.
 
@@ -109,6 +109,8 @@ Duas eram graves, e reproduzimos as duas: um `.git/config` preparado no projeto 
 Avalie só o que é seu, o que é código aberto ou o que você tem permissão para testar. Se achar uma falha no projeto de outra pessoa, avise os mantenedores em particular.
 
 ## Desenvolvimento
+
+Precisa do Rust, com o alvo `x86_64-unknown-linux-musl`.
 
 ```text
 make check

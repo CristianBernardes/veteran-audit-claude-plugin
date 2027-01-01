@@ -34,7 +34,7 @@
 ## H5. Confiar nos achados
 **Como** líder técnico, **quero** evidência em cada achado, **para** não gastar o time com alarme falso. *(RF09, RF11, RF12, RN01)*
 
-- Todo achado tem arquivo e linha existentes; um script confere antes de gravar.
+- Todo achado tem arquivo e linha existentes; um programa confere antes de gravar.
 - Achado crítico ou alto passou por um segundo agente. O que ele refutou não entra na lista.
 - O mesmo defeito visto por duas fontes aparece uma vez, com as duas citadas.
 

@@ -44,8 +44,8 @@ Prioridade: **D** = deve ter na primeira versão, **P** = pode vir depois.
 |---|---|---|
 | RNF01 | **Segurança:** nada do projeto avaliado é executado | Projeto de teste com armadilhas (hooks, scripts de instalação) |
 | RNF02 | **Privacidade:** o plugin não coleta nem envia dados a servidor nosso. O README explica o que vai à Anthropic e às ferramentas externas | Revisão do código e do README |
-| RNF03 | **Economia:** o que um script resolve não vai para um modelo, e cada etapa usa o modelo mais barato que dê conta | Medição de tokens por etapa |
-| RNF04 | **Portabilidade:** Linux, macOS e Windows | Teste em cada um antes de declarar suporte |
+| RNF03 | **Economia:** o que um programa resolve não vai para um modelo, e cada etapa usa o modelo mais barato que dê conta | Medição de tokens por etapa |
+| RNF04 | **Portabilidade:** Linux, macOS e Windows | Teste em cada um antes de declarar suporte. Hoje, só Linux x86_64 |
 | RNF05 | **Resiliência:** falha de uma ferramenta ou agente não derruba a avaliação; vira lacuna declarada | Teste simulando a falha |
 | RNF06 | **Concisão:** resumo de uma tela, achados ordenados por prioridade | Teste de formato |
 | RNF07 | **Independência de linguagem:** da mais antiga à que ainda não existe; ferramentas específicas só somam | Projetos de teste em linguagens diferentes |

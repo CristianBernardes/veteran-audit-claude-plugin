@@ -5,30 +5,30 @@
 ```text
  folder or URL
       |
- 1. Prepare       script   validates the target; if a URL, downloads to a temporary folder
- 2. Inventory     script   languages, size, central files, tools
+ 1. Prepare       program  validates the target; if a URL, downloads to a temporary folder
+ 2. Inventory     program  languages, size, central files, tools
       |
  3. Confirm       person   sees scope and depth, says yes or no
       |
-      +-- 4a. Tools              script   Gitleaks, Semgrep, OSV-Scanner, Trivy
+      +-- 4a. Tools              program  Gitleaks, Semgrep, OSV-Scanner, Trivy
       +-- 4b. Auditors A to D    agents   pillars, in parallel
       +-- 4c. Security           auditor E, or claude-security if the person asks
       |
- 5. Consolidate   script   checks file and line, combines repeats, masks secrets
+ 5. Consolidate   program  checks file and line, combines repeats, masks secrets
  6. Verify        agent    tries to refute critical and high findings
  7. Write         session  SCRATCHPAD.md in the language of the conversation
- 8. Protect       script   confirms that Git ignores the file, writes it and deletes the temporary copy
+ 8. Protect       program  confirms that Git ignores the file, writes it and deletes the temporary copy
 ```
 
 When the person asks for `claude-security`, auditors A to D start **before** it, because it occupies the session until it ends. It also asks for its own cost confirmation, and our plugin never answers for the person.
 
 ## Who does what
 
-The criterion is the cost of a mistake: a mechanical task goes to a script, reading in volume to the intermediate model, hard judgment to the strongest.
+The criterion is the cost of a mistake: a mechanical task goes to a program, reading in volume to the intermediate model, hard judgment to the strongest.
 
 | Step | Performed by | Reason |
 |---|---|---|
-| Inventory, consolidation, checking, protection | Script | Exact answer, without spending tokens |
+| Inventory, consolidation, checking, protection | Program | Exact answer, without spending tokens |
 | Summarizing manifests, configuration and documentation | `haiku` | High volume, little judgment |
 | Auditors A to E | `sonnet` | Reads plenty of code with good judgment |
 | Refuting critical and high findings | `opus` | Few items, expensive mistakes |
@@ -42,7 +42,7 @@ The criterion is the cost of a mistake: a mechanical task goes to a script, read
 
 ## Token savings
 
-1. **Script before model.** The auditor receives the list ready, and does not search for what to read.
+1. **Program before model.** The auditor receives the list ready, and does not search for what to read.
 2. **Reading priority.** First external inputs, authentication, money, data and the large files that change most. Generated files, minified files and bundled libraries stay out.
 3. **Each file goes to few auditors.** Whoever assesses tests does not reread the database layer.
 4. **Short, structured answer.** The auditor returns findings, not essays or long excerpts.
@@ -72,13 +72,13 @@ The criterion is the cost of a mistake: a mechanical task goes to a script, read
 }
 ```
 
-Code and field names are in English, because the project is international. The text follows the language of the conversation. The source is added by the script.
+Code and field names are in English, because the project is international. The text follows the language of the conversation. The source is added by the program.
 
-The auditor also sends `quote`, the exact copy of the line. The script looks for the excerpt in the file: if it does not exist near the given line, the finding is refused; if it is on a nearby line, the number is corrected. The text of the findings is written in English and translated only in the report.
+The auditor also sends `quote`, the exact copy of the line. The program looks for the excerpt in the file: if it does not exist near the given line, the finding is refused; if it is on a nearby line, the number is corrected. The text of the findings is written in English and translated only in the report.
 
 ### How repeats are combined
 
-| Situation | What the script does |
+| Situation | What the program does |
 |---|---|
 | Same weakness (CWE), different sources, up to 3 lines apart | Combines them and cites the sources |
 | Same line and same title | Combines them |

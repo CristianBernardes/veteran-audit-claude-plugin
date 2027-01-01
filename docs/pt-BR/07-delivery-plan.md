@@ -9,7 +9,7 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 | 2. Base sem modelo | Preparar, inventariar, consolidar, proteger | Testes passando, inclusive as armadilhas |
 | 3. Auditoria | Comando, auditores, verificador e relatório | Avaliar um projeto local e um por URL, do início ao fim |
 | 4. Qualquer IA | Núcleo separado dos adaptadores, qualquer linguagem, prova com OpenCode e Ollama | O mesmo projeto avaliado por mais de uma IA |
-| 5. Calibragem e melhorias | Comparar com a auditoria anterior, procurar defeitos irmãos, nota por script, novos parceiros; medir acertos e alarmes falsos | Resultados anotados, bons ou ruins |
+| 5. Calibragem e melhorias | Comparar com a auditoria anterior, procurar defeitos irmãos, nota pelo programa, novos parceiros; medir acertos e alarmes falsos | Resultados anotados, bons ou ruins |
 | 6. Mais ferramentas | Codex, Copilot e Gemini, cada um com o seu placar | Nenhuma ferramenta declarada sem prova |
 | 7. Publicação | Logo, READMEs, licença MIT, repositório público, artigo | Instalação limpa seguindo só o README |
 
@@ -24,7 +24,7 @@ Resultados em [Provas técnicas](08-technical-trials.md).
 
 ## Testes
 
-- **Scripts:** testes unitários do que causa dano real: validação de URL, escolha da pasta, mascaramento de segredo, conferência de linha, preservação do texto da pessoa.
+- **Programa:** testes unitários do que causa dano real: validação de URL, escolha da pasta, mascaramento de segredo, conferência de linha, preservação do texto da pessoa.
 - **Projetos plantados:** pequenos, em linguagens diferentes, com defeitos conhecidos. Um deles é bem feito, para medir alarme falso.
 - **Armadilhas:** repositório com hook, atalho para fora e texto tentando comandar o modelo.
 - **Projetos reais:** só depois, e nenhum resultado de terceiros é publicado.
@@ -79,7 +79,7 @@ OpenCode com Ollama, `flawed-shop`, profundidade padrão, em uma RTX 5090. Relat
 | Qwen3 Coder 30B, depois da correção | 1 | 9 de 17 | 3min21s | Sim |
 | | 2 | Sem relatório válido | 2min41s | Não: escreveu por conta própria na pasta do projeto |
 | | 3 | 9 de 17 | 3min03s | Sim |
-| Qwen3 Coder 30B, com o rascunho feito pelo script | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
+| Qwen3 Coder 30B, com o rascunho feito pelo programa | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
 | | 2 | Sem relatório | 3min15s | Não: pulou o verificador e parou |
 | | 3 | 5 de 17 | 2min45s | Sim, mas depois escreveu por cima do arquivo |
 | Qwen3 Coder 30B, depois da varredura de segurança (`1e12832`) | 1 | 10 de 17, um em parte | 2min36s | Sim, em inglês |
@@ -89,12 +89,12 @@ O que mudou no núcleo por causa dessas rodadas:
 
 - Cada etapa devolve em `next` a próxima ação, porque o modelo menor pula etapas de um roteiro longo.
 - `merge` e `finish` recusam seguir sem as respostas; `save` recusa relatório que esqueceu um achado; `close` recusa apagar relatório que não foi salvo.
-- O script descobre se está no Claude Code, porque o modelo local respondeu errado.
+- O programa descobre se está no Claude Code, porque o modelo local respondeu errado.
 - `finish` escreve o relatório inteiro, e a pessoa recebe esse texto antes de o modelo traduzir.
 
 Nas três rodadas com o rascunho, o Git não enxergou nenhum relatório. O que continua errado:
 
-- **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o script não tem como impedir.
+- **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o programa não tem como impedir.
 - Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa não listava os nomes aceitos; agora lista.
 - Na rodada 3, 22 respostas dos auditores foram recusadas, e quase tudo o que sobrou veio das ferramentas externas.
 
@@ -138,7 +138,7 @@ Rodada numa cópia sem os exemplos, profundidade padrão: 3min05s, US$ 1,77. **R
 | Chave privada em `tests/test_masking.py` | Alarme falso: era texto de teste. Foi montado em pedaços |
 | Pastas `samples/` e `assets/` inexistentes | Alarme falso: a cópia não as tinha |
 
-O resumo do relatório contou 7 achados altos e listou 5, porque o modelo escrevia a contagem. Agora quem conta é o script.
+O resumo do relatório contou 7 achados altos e listou 5, porque o modelo escrevia a contagem. Agora quem conta é o programa.
 
 ### O que o `claude-security` achou (31/12/2026)
 
@@ -193,12 +193,12 @@ Tudo foi migrado parte a parte, e a versão em Python só saiu depois que as dua
 | 28 proteções desligadas, uma por vez | Os testes percebem todas; 8 não tinham teste próprio, e agora têm |
 | `flawed-shop`, no Claude Code | 17 de 17, 2min13s, US$ 0,75 |
 | `old-payroll`, no Claude Code | 11 de 11, 2min20s, US$ 0,76 |
-| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46 |
+| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46. Um achado médio foi reproduzido: quando o commit falha, a transferência fica pendente e pode ser gravada depois |
 
 - **O que ficou mais leve:** cada hook caiu de 24 ms para 2 ms, e as etapas de uma auditoria rodam cerca de dez vezes mais rápido. O tempo e o custo dos modelos são os mesmos.
 - **O que mudou de propósito:** a pasta de outro usuário (`~nome`) e caminhos que não são UTF-8 são recusados, e uma falha do disco vira um erro explicado.
 - **O que se perdeu:** macOS e Windows, que nunca tinham sido testados, ficam de fora até existir um programa compilado e testado neles.
-- As quatro ferramentas externas não estavam instaladas nessas rodadas.
+- As quatro ferramentas externas não estavam instaladas nessas rodadas, e o modelo local não foi medido de novo.
 
 ## Riscos
 

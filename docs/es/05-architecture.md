@@ -5,30 +5,30 @@
 ```text
  carpeta o URL
       |
- 1. Preparar      script   valida el objetivo; si es URL, descarga en carpeta temporal
- 2. Inventariar   script   lenguajes, tamaño, archivos centrales, herramientas
+ 1. Preparar      programa valida el objetivo; si es URL, descarga en carpeta temporal
+ 2. Inventariar   programa lenguajes, tamaño, archivos centrales, herramientas
       |
  3. Confirmar     persona  ve alcance y profundidad, dice sí o no
       |
-      +-- 4a. Herramientas       script   Gitleaks, Semgrep, OSV-Scanner, Trivy
+      +-- 4a. Herramientas       programa Gitleaks, Semgrep, OSV-Scanner, Trivy
       +-- 4b. Auditores A a D    agentes  pilares, en paralelo
       +-- 4c. Seguridad          auditor E, o claude-security si la persona lo pide
       |
- 5. Consolidar    script   comprueba archivo y línea, une repetidos, enmascara secretos
+ 5. Consolidar    programa comprueba archivo y línea, une repetidos, enmascara secretos
  6. Verificar     agente   intenta refutar los hallazgos críticos y altos
  7. Escribir      sesión   SCRATCHPAD.md en el idioma de la conversación
- 8. Proteger      script   confirma que Git ignora el archivo, lo graba y borra la copia temporal
+ 8. Proteger      programa confirma que Git ignora el archivo, lo graba y borra la copia temporal
 ```
 
 Cuando la persona pide `claude-security`, los auditores A a D empiezan **antes** que él, porque ocupa la sesión hasta terminar. También hace su propia confirmación de costo, y nuestro plugin nunca responde por ella.
 
 ## Quién hace qué
 
-El criterio es el costo del error: una tarea mecánica va a un script, la lectura en volumen al modelo intermedio, el juicio difícil al más fuerte.
+El criterio es el costo del error: una tarea mecánica va a un programa, la lectura en volumen al modelo intermedio, el juicio difícil al más fuerte.
 
 | Etapa | Ejecutor | Motivo |
 |---|---|---|
-| Inventario, consolidación, comprobación, protección | Script | Respuesta exacta, sin gastar tokens |
+| Inventario, consolidación, comprobación, protección | Programa | Respuesta exacta, sin gastar tokens |
 | Resumir manifiestos, configuración y documentación | `haiku` | Volumen alto, poco juicio |
 | Auditores A a E | `sonnet` | Lee bastante código con buen juicio |
 | Refutar hallazgos críticos y altos | `opus` | Pocos elementos, error caro |
@@ -42,7 +42,7 @@ El criterio es el costo del error: una tarea mecánica va a un script, la lectur
 
 ## Ahorro de tokens
 
-1. **Script antes que modelo.** El auditor recibe la lista ya hecha, no busca qué leer.
+1. **Programa antes que modelo.** El auditor recibe la lista ya hecha, no busca qué leer.
 2. **Prioridad de lectura.** Primero entradas externas, autenticación, dinero, datos y los archivos grandes que más cambian. Los generados, los minificados y las bibliotecas incluidas quedan fuera.
 3. **Cada archivo va a pocos auditores.** Quien evalúa pruebas no relee la capa de base de datos.
 4. **Respuesta corta y estructurada.** El auditor devuelve hallazgos, no redacción ni fragmentos largos.
@@ -72,13 +72,13 @@ El criterio es el costo del error: una tarea mecánica va a un script, la lectur
 }
 ```
 
-El código y los nombres de los campos están en inglés, porque el proyecto es internacional. El texto sigue el idioma de la conversación. La fuente la agrega el script.
+El código y los nombres de los campos están en inglés, porque el proyecto es internacional. El texto sigue el idioma de la conversación. La fuente la agrega el programa.
 
-El auditor también envía `quote`, la copia exacta de la línea. El script busca el fragmento en el archivo: si no existe cerca de la línea indicada, el hallazgo se rechaza; si está en una línea próxima, se corrige el número. El texto de los hallazgos se escribe en inglés y se traduce solo en el informe.
+El auditor también envía `quote`, la copia exacta de la línea. El programa busca el fragmento en el archivo: si no existe cerca de la línea indicada, el hallazgo se rechaza; si está en una línea próxima, se corrige el número. El texto de los hallazgos se escribe en inglés y se traduce solo en el informe.
 
 ### Cómo se unen los repetidos
 
-| Situación | Qué hace el script |
+| Situación | Qué hace el programa |
 |---|---|
 | Misma debilidad (CWE), fuentes distintas, hasta 3 líneas de distancia | Une y cita las fuentes |
 | Misma línea y mismo título | Une |
