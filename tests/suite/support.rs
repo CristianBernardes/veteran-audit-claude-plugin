@@ -74,9 +74,18 @@ pub fn git(folder: &Path, arguments: &[&str]) -> String {
 
 /// A shell script that can be run.
 pub fn script(path: &Path, text: &str) {
+    let draft = path.with_extension("draft");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, format!("#!/bin/sh\n{text}\n")).unwrap();
-    fs::set_permissions(path, Permissions::from_mode(0o755)).unwrap();
+    fs::write(&draft, format!("#!/bin/sh\n{text}\n")).unwrap();
+    fs::set_permissions(&draft, Permissions::from_mode(0o755)).unwrap();
+    copy(&draft, path);
+    fs::remove_file(draft).unwrap();
+}
+
+/// Copy a file or a folder with another program. Linux refuses to run a file that is open for writing, and a program
+/// that another test starts at the same moment would keep open what this one is writing.
+pub fn copy(source: &Path, destination: &Path) {
+    assert!(Command::new("cp").arg("-R").args([source, destination]).status().unwrap().success());
 }
 
 /// A finding that was already accepted, with some fields changed by the test.

@@ -318,3 +318,12 @@ fn a_strength_also_needs_a_real_file() {
     let notes = collect_notes(&[answer(&strengths, &[])], &project.root, "strengths", &files(&["app.py"]));
     assert_eq!(notes, [Note { file: "app.py".to_owned(), text: "good".to_owned() }]);
 }
+
+#[test]
+fn only_a_real_weakness_code_is_kept() {
+    let project = project();
+    let given = ["CWE-89", "CWE-89: SQL", "`x`"].map(|cwe| finding(json!({"cwe": cwe, "title": cwe})));
+    let kept = merged(&project, &["app.py"], &given).findings;
+    let codes: Vec<_> = kept.iter().filter_map(|finding| finding.cwe.as_deref()).collect();
+    assert_eq!((kept.len(), codes), (3, vec!["CWE-89"]));
+}

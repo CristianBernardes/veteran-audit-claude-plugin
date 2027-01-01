@@ -2,15 +2,15 @@
 name: audit
 description: Audits a whole project in any programming language, local or from a Git URL, for engineering quality (SOLID, DRY, tests, error handling and others) and security, and saves a prioritized report outside version control. Use when the user asks to audit or evaluate a project or a repository as a whole, not to review a diff or a pull request.
 license: MIT
-compatibility: Needs Git, Python 3.9 or later and an agent that can read files and run commands.
-allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/audit.py" *) Agent(veteran-audit:auditor) Agent(veteran-audit:verifier)
+compatibility: Needs Linux x86_64, Git and an agent that can read files and run commands.
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/skills/audit/bin/veteran-audit" *) Agent(veteran-audit:auditor) Agent(veteran-audit:verifier)
 ---
 
 # Veteran Audit
 
 The request may name a folder or an https URL, and a depth: `quick`, `standard` or `deep`. Without a target, audit the current folder. Talk to the person and write the report in the language they are using. Be brief.
 
-AUDIT below stands for `python3 "<folder of this file>/scripts/audit.py"`, with the absolute path. Run each step as its own command, with paths in quotes. If `python3` does not exist, use `python`. A step that fails prints `error` and `message`: explain it in the person's language and stop, unless this page says otherwise.
+AUDIT below stands for `"<folder of this file>/bin/veteran-audit"`, with the absolute path. Run each step as its own command, with paths in quotes. A step that fails prints `error` and `message`: explain it in the person's language and stop, unless this page says otherwise.
 
 ## Rules
 

@@ -210,3 +210,11 @@ fn folder_without_code() {
     project.write("notes.txt", "x");
     assert_eq!(inspect(&project.root).unwrap_err().code, "no_source_code");
 }
+
+#[test]
+fn a_link_to_a_file_of_the_project_is_not_read_twice() {
+    let project = Project::new();
+    project.write("app.py", "x\n");
+    project.link("again.py", &project.root.join("app.py"));
+    assert_eq!(paths(&inspect(&project.root).unwrap()), ["app.py"]);
+}

@@ -16,7 +16,7 @@ Un árbol guarda en sus anillos cada año que vivió. El código antiguo tambié
 
 ## Instalación
 
-Necesitas [Claude Code](https://code.claude.com), Git y Python 3.9 o posterior. No hay paquetes que instalar.
+Necesitas [Claude Code](https://code.claude.com) y Git, en Linux x86_64. El programa ya viene listo en el plugin, y no hay nada más que instalar.
 
 ```text
 /plugin marketplace add CristianBernardes/veteran-audit-claude-plugin
@@ -68,14 +68,14 @@ Una ejecución de cada uno, en Linux con Claude Code, profundidad `standard`, el
 | [`old-payroll`](samples/old-payroll), COBOL y JCL, 11 defectos plantados | 11 encontrados, y 2 más que no habíamos visto | 2min12s | US$ 0,68 |
 | [`sound-ledger`](samples/sound-ledger), bien escrito | Ninguna falsa alarma grave, y un defecto real, ya corregido | 1min19s | US$ 0,41 |
 
-Una ejecución anterior en `flawed-shop` encontró 16 de 17. Los ejemplos son pequeños, y quien plantó los defectos también escribió las listas: es una buena señal, no una medida de calidad. Un proyecto real cuesta más.
+Una ejecución anterior en `flawed-shop` encontró 16 de 17. El 01/01/2027, ya en Rust, encontró 17 otra vez, y 11 en `old-payroll`. Los ejemplos son pequeños, y quien plantó los defectos también escribió las listas: es una buena señal, no una medida de calidad. Un proyecto real cuesta más.
 
 ## Dónde funciona
 
 | Entorno | Estado |
 |---|---|
 | Claude Code en Linux | Probado |
-| Claude Code en macOS y Windows | Aún no probado |
+| Claude Code en macOS y Windows | Aún sin soporte: el programa solo está compilado para Linux x86_64 |
 | Junto con `claude-security`, de Anthropic | Opcional, solo si lo pides. En nuestra prueba no terminó en ninguna de las dos cuentas: en una, consumió todo el límite de uso |
 | Modelo local, con OpenCode y Ollama | Experimental |
 | Otros agentes que leen Agent Skills | No probados. La carpeta `skills/audit` se diseñó para funcionar sola |

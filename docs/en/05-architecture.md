@@ -142,11 +142,11 @@ skills/audit/       the core, which works on its own
   adapters/         how each tool asks, starts auditors and delivers answers
   instructions/     what the auditor and the verifier must do
   checklists/       what to look for in each group of pillars
-  scripts/          audit.py (command line), guard.py and collect.py (hooks)
-    veteran_audit/  steps.py (steps), contracts.py (data format) and one module per subject
+  bin/              the program ready to run, one folder for each system
   settings/         configuration of the external tools
+src/                the program, in Rust: steps.rs (steps), hooks/, contracts.rs (data format) and one module per subject
 samples/            projects with planted defects and one well made
-tests/              tests of the scripts
+tests/              tests of the program
 ```
 
 A single command, with arguments, instead of one command per pillar.

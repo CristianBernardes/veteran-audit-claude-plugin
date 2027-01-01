@@ -279,3 +279,14 @@ fn without_git_the_new_folder_is_born_protected() {
     assert_eq!(fs::read_to_string(delivery.project.root.join(".docs/.gitignore")).unwrap(), "*\n");
     assert!(!delivery.place().needs_consent);
 }
+
+#[test]
+fn a_report_that_git_tracks_inside_an_ignored_folder_is_refused() {
+    let delivery = Delivery::new();
+    let tracked = delivery.project.write(".docs/owner/SCRATCHPAD.md", "mine\n");
+    delivery.project.commit_all();
+    delivery.project.write(".docs/.gitignore", "*\n");
+    let refusal = save(delivery.target(), &delivery.report, Some("owner"), true).unwrap_err();
+    assert_eq!(refusal.code, "not_ignored");
+    assert_eq!(fs::read_to_string(tracked).unwrap(), "mine\n");
+}

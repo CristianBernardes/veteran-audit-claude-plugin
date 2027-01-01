@@ -277,3 +277,14 @@ fn a_scanner_that_calls_git_runs_no_program_of_the_project() {
     assert!(called.exists(), "the scanner should have called Git");
     assert!(!proof.exists());
 }
+
+#[test]
+fn the_git_settings_of_the_session_do_not_change_the_audit() {
+    let project = Project::new();
+    project.write("app.py", "x\n");
+    project.git(&["init", "--quiet"]);
+    project.commit_all();
+    let mut command = program(&project.outside());
+    let output = command.arg("start").arg(&project.root).env("GIT_DIR", project.outside()).output().unwrap();
+    assert_eq!(text(&read_reply(&output, 0)["commit"]), project.git(&["rev-parse", "HEAD"]).trim());
+}

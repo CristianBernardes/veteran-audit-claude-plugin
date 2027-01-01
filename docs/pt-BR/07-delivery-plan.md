@@ -180,6 +180,26 @@ Duas varreduras, em duas contas, na cópia de antes da correção acima. **Nenhu
 
 Caderno privado com duas placas T4 (30 horas semanais) e internet. Com o telefone verificado, recusou as placas: "Your account is too new to use accelerators". Nenhuma auditoria rodou lá. Fica como opção para quem não tem placa. O mesmo modelo fez 264 tokens por segundo na RTX 5090.
 
+### De Python para Rust (01/01/2027)
+
+Tudo foi migrado parte a parte, e a versão em Python só saiu depois que as duas deram as mesmas respostas.
+
+| Prova | Resultado |
+|---|---|
+| 174 auditorias completas nas duas versões, com as mesmas respostas dos agentes, sobre os exemplos, pacotes reais e um projeto hostil | Nenhuma diferença nas respostas, nos arquivos ou nos relatórios |
+| 4.000 pedidos aleatórios ao guarda de leitura | Nenhuma porta aberta que o Python fechava; 146 fechadas que o Python liberava ou deixava para outros |
+| 6.000 textos com segredos falsos | O mesmo mascaramento |
+| Chamadas às quatro ferramentas externas, com programas de mentira | Mesmos argumentos, ambiente e pasta |
+| 28 proteções desligadas, uma por vez | Os 176 testes percebem todas; 8 não tinham teste próprio, e agora têm |
+| `flawed-shop`, no Claude Code | 17 de 17, 2min13s, US$ 0,75 |
+| `old-payroll`, no Claude Code | 11 de 11, 2min20s, US$ 0,76 |
+| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46 |
+
+- **O que ficou mais leve:** cada hook caiu de 24 ms para 2 ms, e as etapas de uma auditoria rodam cerca de dez vezes mais rápido. O tempo e o custo dos modelos são os mesmos.
+- **O que mudou de propósito:** a pasta de outro usuário (`~nome`) e caminhos que não são UTF-8 são recusados, e uma falha do disco vira um erro explicado.
+- **O que se perdeu:** macOS e Windows, que nunca tinham sido testados, ficam de fora até existir um programa compilado e testado neles.
+- As quatro ferramentas externas não estavam instaladas nessas rodadas.
+
 ## Riscos
 
 | Risco | Resposta |
@@ -193,13 +213,13 @@ Caderno privado com duas placas T4 (30 horas semanais) e internet. Com o telefon
 
 ## Por último, a linguagem
 
-**Escolhida:** Python 3.9 ou mais novo, só com a biblioteca padrão. É o mesmo requisito do `claude-security`, então quem usa os dois instala uma coisa só. Serve nos três sistemas e não exige compilar nem baixar pacotes.
+**Escolhida:** Rust, desde 01/01/2027. O programa é um arquivo estático de 3 MB, que vai junto com o plugin: quem instala não precisa de interpretador, compilador nem pacote. O preço é um programa para cada sistema, e hoje só existe o do Linux x86_64.
 
-**Alternativas:** Node acrescentaria um segundo requisito; shell não atende bem o Windows; Go ou Rust exigiriam distribuir binários.
+**Antes:** a primeira versão foi em Python 3.9, só com a biblioteca padrão. Servia em qualquer sistema com o interpretador, mas cada hook levava 24 ms só para começar, a cada arquivo lido.
 
 ## Decisões do Cristian (31/12/2026)
 
 1. **Nome:** Veteran Audit.
-2. **Linguagem:** Python 3.9 ou mais novo, só com a biblioteca padrão.
+2. **Linguagem:** Rust. Python foi a escolha da primeira versão, até 01/01/2027.
 3. **Planejamento público:** estes documentos são publicados com o plugin.
 4. **Primeira versão:** os itens marcados com **D**.

@@ -46,9 +46,13 @@ fn refuses_any_other_folder() {
     for folder in [&elsewhere, &project.root] {
         fs::write(folder.join(MARKER), "").unwrap();
     }
-    let unmarked = tempfile::Builder::new().prefix(PREFIX).tempdir().unwrap();
+    // As private as ours, so that only the name or the mark can refuse them.
+    let private =
+        |prefix| tempfile::Builder::new().prefix(prefix).permissions(Permissions::from_mode(0o700)).tempdir().unwrap();
+    let (other_name, unmarked) = (private("other-"), private(PREFIX));
+    fs::write(other_name.path().join(MARKER), "").unwrap();
     let run = Audit::new();
-    for folder in [&project.root, &elsewhere, unmarked.path(), &env::temp_dir(), &run.0.join("..")] {
+    for folder in [&project.root, &elsewhere, other_name.path(), unmarked.path(), &env::temp_dir(), &run.0.join("..")] {
         assert_refused(folder);
         assert_eq!(workspace::close(folder).unwrap_err().code, "not_an_audit");
         assert!(folder.exists());

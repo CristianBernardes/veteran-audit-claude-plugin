@@ -49,7 +49,7 @@ Prioridad: **D** = debe estar en la primera versión, **P** = puede venir despu�
 | RNF05 | **Resiliencia:** el fallo de una herramienta o agente no derriba la evaluación; se vuelve una laguna declarada | Prueba que simula el fallo |
 | RNF06 | **Concisión:** resumen de una pantalla, hallazgos ordenados por prioridad | Prueba de formato |
 | RNF07 | **Independencia de lenguaje:** del más antiguo al que aún no existe; las herramientas específicas solo suman | Proyectos de prueba en lenguajes distintos |
-| RNF08 | **Pocas dependencias:** lo básico funciona solo con Claude Code, Git y el intérprete de los scripts | Instalación limpia |
+| RNF08 | **Pocas dependencias:** lo básico funciona solo con Claude Code, Git y el programa que viene en el plugin | Instalación limpia |
 | RNF09 | **Documentación:** README y planificación en inglés, portugués y español, con el mismo contenido | Prueba que compara estructura, comandos y enlaces |
 | RNF11 | **Independencia de IA:** funciona en cualquier agente que lea archivos y ejecute comandos, incluso con un modelo local | El mismo proyecto de prueba en cada herramienta declarada |
 | RNF10 | **Honestidad:** ningún número de desempeño o ahorro sin una medición publicada | Revisión |

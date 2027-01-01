@@ -180,6 +180,26 @@ Two scans, on two accounts, on the copy from before the fix above. **Neither fin
 
 Private notebook with two T4 cards (30 hours a week) and internet. With the phone verified, it refused the cards: "Your account is too new to use accelerators". No audit ran there. It stays as an option for those without a card. The same model did 264 tokens per second on the RTX 5090.
 
+### From Python to Rust (2027-01-01)
+
+Everything was ported part by part, and the Python version was only removed after both gave the same answers.
+
+| Proof | Result |
+|---|---|
+| 174 complete audits in both versions, with the same answers from the agents, over the samples, real packages and a hostile project | No difference in the replies, the files or the reports |
+| 4,000 random requests to the reading guard | No door opened that Python closed; 146 were closed that Python left to others or allowed |
+| 6,000 texts with false secrets | The same masking |
+| Calls to the four external tools, with fake programs | The same arguments, environment and folder |
+| 28 protections turned off, one at a time | The 176 tests notice all of them; 8 had no test of their own, and now have one |
+| `flawed-shop`, in Claude Code | 17 of 17, 2min13s, US$ 0.75 |
+| `old-payroll`, in Claude Code | 11 of 11, 2min20s, US$ 0.76 |
+| `sound-ledger`, in Claude Code | No critical or high finding, 1min24s, US$ 0.46 |
+
+- **What got lighter:** each hook went from 24 ms to 2 ms, and the steps of an audit run about ten times faster. The time and the cost of the models are the same.
+- **What changed on purpose:** the home of another user (`~name`) and paths that are not UTF-8 are refused, and a failure of the disk becomes an explained error.
+- **What was lost:** macOS and Windows, which had never been tested, stay out until there is a program built and tested there.
+- The four external tools were not installed in these runs.
+
 ## Risks
 
 | Risk | Response |
@@ -193,13 +213,13 @@ Private notebook with two T4 cards (30 hours a week) and internet. With the phon
 
 ## Last of all, the language
 
-**Chosen:** Python 3.9 or later, with only the standard library. It is the same requirement as `claude-security`, so anyone who uses both installs a single thing. It works on all three systems and needs no compiling or package downloads.
+**Chosen:** Rust, since 2027-01-01. The program is a single static file of 3 MB, which goes with the plugin: whoever installs it needs no interpreter, compiler or package. The price is one program for each system, and today there is only the one for Linux x86_64.
 
-**Alternatives:** Node would add a second requirement; shell does not serve Windows well; Go or Rust would require distributing binaries.
+**Before:** the first version was in Python 3.9, with only the standard library. It worked on any system with the interpreter, but each hook took 24 ms just to start, at every file read.
 
 ## Cristian's decisions (2026-12-31)
 
 1. **Name:** Veteran Audit.
-2. **Language:** Python 3.9 or later, with only the standard library.
+2. **Language:** Rust. Python was the choice of the first version, until 2027-01-01.
 3. **Public planning:** these documents are published with the plugin.
 4. **First version:** the items marked **D**.

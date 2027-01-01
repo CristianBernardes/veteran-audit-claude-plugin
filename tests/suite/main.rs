@@ -11,6 +11,7 @@ mod guard;
 mod guidance;
 mod inventory;
 mod languages;
+mod launcher;
 mod markdown;
 mod masking;
 mod paths;

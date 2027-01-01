@@ -160,6 +160,8 @@ fn empty_files_and_folders_too_deep_also_count() {
         project.write(&format!("{number}.txt"), "");
     }
     assert_eq!(folder_size(&project.root).unwrap(), 5 * BYTES_PER_ENTRY);
+    project.write("deep/deeper/large.txt", "x".repeat(900));
+    assert_eq!(folder_size(&project.root).unwrap(), 8 * BYTES_PER_ENTRY + 900);
     assert_eq!(folder_size(&project.root.join("vanished")).unwrap(), 0);
     let too_deep = unless_it_vanished::<()>(Err(io::Error::from(io::ErrorKind::InvalidFilename)));
     assert_eq!(too_deep.unwrap_err().code, "too_large");

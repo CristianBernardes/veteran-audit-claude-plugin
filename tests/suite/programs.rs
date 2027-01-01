@@ -17,6 +17,8 @@ fn never_runs_a_program_that_the_project_brings() {
     script(&installed, "");
     let relative = ["", ".", "project"].map(OsString::from);
     assert_eq!(find_program_in(&env::join_paths(&relative).unwrap(), "git"), None);
+    // This one does exist from the folder where the tests run.
+    assert_eq!(find_program_in("skills/audit/bin".as_ref(), "veteran-audit"), None);
     let folders = relative.into_iter().chain([installed.parent().unwrap().into()]);
     assert_eq!(find_program_in(&env::join_paths(folders).unwrap(), "git"), Some(installed));
 }

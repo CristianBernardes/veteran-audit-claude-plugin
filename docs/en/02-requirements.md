@@ -49,7 +49,7 @@ Priority: **D** = must be in the first version, **P** = may come later.
 | RNF05 | **Resilience:** the failure of a tool or agent does not bring the assessment down; it becomes a declared gap | Test that simulates the failure |
 | RNF06 | **Concision:** a one-screen summary, findings in order of priority | Format test |
 | RNF07 | **Language independence:** from the oldest to those that do not exist yet; specific tools only add to it | Test projects in different languages |
-| RNF08 | **Few dependencies:** the basics work with only Claude Code, Git and the script interpreter | Clean install |
+| RNF08 | **Few dependencies:** the basics work with only Claude Code, Git and the program that comes in the plugin | Clean install |
 | RNF09 | **Documentation:** README and planning in English, Portuguese and Spanish, with the same content | Test that compares structure, commands and links |
 | RNF11 | **AI independence:** works in any agent that can read files and run commands, including with a local model | The same test project in each declared tool |
 | RNF10 | **Honesty:** no performance or savings figure without a published measurement | Review |

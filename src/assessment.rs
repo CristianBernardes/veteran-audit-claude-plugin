@@ -33,7 +33,8 @@ pub fn collect_notes(
 ) -> Vec<Note> {
     let to_note = |item: &Value| {
         let file = locate(root, item.get("file")?.as_str()?).filter(|file| project_files.contains(file))?;
-        Some(Note { file, text: mask(item.get("text").and_then(Value::as_str).unwrap_or_default()) })
+        let text = item.get("text")?.as_str().filter(|text| !text.trim().is_empty())?;
+        Some(Note { file, text: mask(text) })
     };
     answers.iter().flat_map(|answer| list(&answer.content, field)).filter_map(to_note).collect()
 }

@@ -142,11 +142,11 @@ skills/audit/       el núcleo, que funciona solo
   adapters/         cómo cada herramienta pregunta, inicia auditores y entrega respuestas
   instructions/     qué deben hacer el auditor y el verificador
   checklists/       qué buscar en cada grupo de pilares
-  scripts/          audit.py (línea de comandos), guard.py y collect.py (hooks)
-    veteran_audit/  steps.py (etapas), contracts.py (formato de los datos) y un módulo por tema
+  bin/              el programa listo para ejecutar, una carpeta para cada sistema
   settings/         configuración de las herramientas externas
+src/                el programa, en Rust: steps.rs (etapas), hooks/, contracts.rs (formato de los datos) y un módulo por tema
 samples/            proyectos con defectos plantados y uno bien hecho
-tests/              pruebas de los scripts
+tests/              pruebas del programa
 ```
 
 Un solo comando, con argumentos, en vez de un comando por pilar.
