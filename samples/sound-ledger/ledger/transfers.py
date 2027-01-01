@@ -37,18 +37,29 @@ def create_schema(connection: sqlite3.Connection) -> None:
 @contextmanager
 def all_or_nothing(connection: sqlite3.Connection) -> Iterator[None]:
     """A savepoint works in every connection mode, and inside a transaction that the caller opened."""
+    opened_here = not connection.in_transaction
     connection.execute("SAVEPOINT transfer")
     try:
         yield
+        connection.execute("RELEASE transfer")  # Commits when the savepoint opened the transaction, and may fail.
     except BaseException:
+        undo(connection, opened_here)
+        raise
+
+
+def undo(connection: sqlite3.Connection, opened_here: bool) -> None:
+    """Leave nothing pending, and keep what the caller had changed before."""
+    if not connection.in_transaction:
+        return  # On some errors, such as a full disk, SQLite has already rolled back.
+    if opened_here:
+        connection.execute("ROLLBACK")
+    else:
         connection.execute("ROLLBACK TO transfer")
         connection.execute("RELEASE transfer")
-        raise
-    connection.execute("RELEASE transfer")
 
 
 def execute(connection: sqlite3.Connection, transfer: Transfer) -> None:
-    """Move the money, or change nothing and raise TransferError."""
+    """Move the money, or change nothing and raise: TransferError, or the error of the database."""
     with all_or_nothing(connection):
         withdrawn = connection.execute(
             "UPDATE accounts SET cents = cents - ? WHERE id = ? AND cents >= ?",

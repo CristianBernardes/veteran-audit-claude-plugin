@@ -193,7 +193,7 @@ Tudo foi migrado parte a parte, e a versão em Python só saiu depois que as dua
 | 28 proteções desligadas, uma por vez | Os testes percebem todas; 8 não tinham teste próprio, e agora têm |
 | `flawed-shop`, no Claude Code | 17 de 17, 2min13s, US$ 0,75 |
 | `old-payroll`, no Claude Code | 11 de 11, 2min20s, US$ 0,76 |
-| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46. Um achado médio foi reproduzido: quando o commit falha, a transferência fica pendente e pode ser gravada depois |
+| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46. Um achado médio foi reproduzido: quando o commit falha, a transferência ficava pendente e podia ser gravada depois. Corrigido após esta rodada, com teste |
 
 - **O que ficou mais leve:** cada hook caiu de 24 ms para 2 ms, e as etapas de uma auditoria rodam cerca de dez vezes mais rápido. O tempo e o custo dos modelos são os mesmos.
 - **O que mudou de propósito:** a pasta de outro usuário (`~nome`) e caminhos que não são UTF-8 são recusados, e uma falha do disco vira um erro explicado.
