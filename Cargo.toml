@@ -1,0 +1,33 @@
+[package]
+name = "veteran-audit"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "The steps and the hooks of the Veteran Audit plugin"
+license = "MIT"
+repository = "https://github.com/CristianBernardes/veteran-audit-claude-plugin"
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Every failure is an `AuditError` with its own code, so a section for each function would only repeat it.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,6 +1,13 @@
-# Everything that must pass before a commit. It needs uv: https://docs.astral.sh/uv/
-.PHONY: check
-check:
+# Everything that must pass before a commit. It needs Rust, and uv for the Python part: https://docs.astral.sh/uv/
+.PHONY: check rust python
+check: rust python
+
+rust:
+	cargo fmt --check
+	cargo clippy --all-targets -- -D warnings
+	cargo test --quiet
+
+python:
 	uvx ruff format --check .
 	uvx ruff check .
 	uvx mypy
