@@ -4,7 +4,7 @@
 
 > "Não temas, porque eu sou contigo." (Isaías 41:10)
 
-**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 a 4 concluídas, com modelo local em caráter experimental.
+**Estado:** aprovado pelo Cristian em 31/12/2026. Fases 1 a 4 concluídas, com modelo local em caráter experimental. Migrado para Rust em 01/01/2027.
 **Data:** 31/12/2026.
 
 Leia nesta ordem:
@@ -19,4 +19,4 @@ Leia nesta ordem:
 8. [Provas técnicas](08-technical-trials.md): o que foi testado antes de construir
 9. [De quem aprendemos](09-references.md): os projetos que nos inspiraram
 
-A linguagem dos scripts só aparece no plano de entrega, de propósito: primeiro o problema, depois a ferramenta.
+A linguagem do programa só aparece no plano de entrega, de propósito: primeiro o problema, depois a ferramenta.

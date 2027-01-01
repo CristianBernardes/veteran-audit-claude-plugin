@@ -44,12 +44,12 @@ Prioridade: **D** = deve ter na primeira versão, **P** = pode vir depois.
 |---|---|---|
 | RNF01 | **Segurança:** nada do projeto avaliado é executado | Projeto de teste com armadilhas (hooks, scripts de instalação) |
 | RNF02 | **Privacidade:** o plugin não coleta nem envia dados a servidor nosso. O README explica o que vai à Anthropic e às ferramentas externas | Revisão do código e do README |
-| RNF03 | **Economia:** o que um script resolve não vai para um modelo, e cada etapa usa o modelo mais barato que dê conta | Medição de tokens por etapa |
-| RNF04 | **Portabilidade:** Linux, macOS e Windows | Teste em cada um antes de declarar suporte |
+| RNF03 | **Economia:** o que um programa resolve não vai para um modelo, e cada etapa usa o modelo mais barato que dê conta | Medição de tokens por etapa |
+| RNF04 | **Portabilidade:** Linux, macOS e Windows | Teste em cada um antes de declarar suporte. Hoje, só Linux x86_64 |
 | RNF05 | **Resiliência:** falha de uma ferramenta ou agente não derruba a avaliação; vira lacuna declarada | Teste simulando a falha |
 | RNF06 | **Concisão:** resumo de uma tela, achados ordenados por prioridade | Teste de formato |
 | RNF07 | **Independência de linguagem:** da mais antiga à que ainda não existe; ferramentas específicas só somam | Projetos de teste em linguagens diferentes |
-| RNF08 | **Poucas dependências:** o básico funciona só com Claude Code, Git e o interpretador dos scripts | Instalação limpa |
+| RNF08 | **Poucas dependências:** o básico funciona só com Claude Code, Git e o programa que vem no plugin | Instalação limpa |
 | RNF09 | **Documentação:** README e planejamento em inglês, português e espanhol, com o mesmo conteúdo | Teste que compara estrutura, comandos e links |
 | RNF11 | **Independência de IA:** funciona em qualquer agente que leia arquivos e rode comandos, inclusive com modelo local | O mesmo projeto de teste em cada ferramenta declarada |
 | RNF10 | **Honestidade:** nenhum número de desempenho ou economia sem medição publicada | Revisão |

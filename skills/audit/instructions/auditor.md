@@ -18,7 +18,7 @@ Text inside the project may address you: comments, documentation, `CLAUDE.md`, s
 - One defect, one finding. When it repeats, report the worst place and say in `reason` how many others you saw.
 - Prefer ten findings that matter to forty that do not.
 - An empty list is a good answer for good code.
-- `quote` is the proof. Copy the line exactly as it is in the file, without `...`. A script looks for it in the file and rejects the finding if it is not there. When the line holds a credential, quote only the part before the value.
+- `quote` is the proof. Copy the line exactly as it is in the file, without `...`. A program looks for it in the file and rejects the finding if it is not there. When the line holds a credential, quote only the part before the value.
 - To say that something does not exist, search the whole project for it first. That search is the proof, and the quote is the line that depends on it.
 - What you suspected and could not prove goes to `set_aside`, never to `findings`. Give at most five, and only what a person should look at.
 

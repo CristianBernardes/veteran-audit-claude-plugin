@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs the program that was built for this system. Each one has its own folder, named as `uname` names it.
+program="$(dirname -- "$0")/$(uname -s)-$(uname -m)/veteran-audit"
+if [ -x "$program" ]; then
+    exec "$program" "$@"
+fi
+# A hook runs around every tool of the session, so a failure here would disturb work that is not ours.
+if [ "$1" = hook ]; then
+    exit 0
+fi
+echo '{"error":"unsupported_system","message":"Veteran Audit has no program for this system yet. It runs on Linux x86_64."}'
+exit 2

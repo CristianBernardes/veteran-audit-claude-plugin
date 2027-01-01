@@ -34,7 +34,7 @@
 ## H5. Confiar en los hallazgos
 **Como** líder técnico, **quiero** evidencia en cada hallazgo, **para** no gastar al equipo en falsas alarmas. *(RF09, RF11, RF12, RN01)*
 
-- Todo hallazgo tiene archivo y línea existentes; un script lo comprueba antes de grabar.
+- Todo hallazgo tiene archivo y línea existentes; un programa lo comprueba antes de grabar.
 - Un hallazgo crítico o alto pasó por un segundo agente. Lo que este refutó no entra en la lista.
 - El mismo defecto visto por dos fuentes aparece una vez, con ambas citadas.
 

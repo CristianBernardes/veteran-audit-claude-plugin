@@ -4,17 +4,17 @@
     "PreToolUse": [
       {
         "matcher": "Read|Grep|Glob|Write",
-        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/guard.py\"", "timeout": 15 }]
+        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/audit/bin/veteran-audit\" hook guard", "timeout": 15 }]
       },
       {
         "matcher": "SubagentHandback",
-        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/collect.py\"", "timeout": 15 }]
+        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/audit/bin/veteran-audit\" hook collect", "timeout": 15 }]
       }
     ],
     "SubagentStop": [
       {
         "matcher": "^veteran-audit:(auditor|verifier)$",
-        "hooks": [{ "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/collect.py\"", "timeout": 15 }]
+        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/audit/bin/veteran-audit\" hook collect", "timeout": 15 }]
       }
     ]
   }

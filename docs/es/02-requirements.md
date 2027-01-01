@@ -44,12 +44,12 @@ Prioridad: **D** = debe estar en la primera versión, **P** = puede venir despu�
 |---|---|---|
 | RNF01 | **Seguridad:** no se ejecuta nada del proyecto evaluado | Proyecto de prueba con trampas (hooks, scripts de instalación) |
 | RNF02 | **Privacidad:** el plugin no recoge datos ni los envía a un servidor nuestro. El README explica qué va a Anthropic y a las herramientas externas | Revisión del código y del README |
-| RNF03 | **Economía:** lo que resuelve un script no va a un modelo, y cada etapa usa el modelo más barato que pueda con la tarea | Medición de tokens por etapa |
-| RNF04 | **Portabilidad:** Linux, macOS y Windows | Prueba en cada uno antes de declarar soporte |
+| RNF03 | **Economía:** lo que resuelve un programa no va a un modelo, y cada etapa usa el modelo más barato que pueda con la tarea | Medición de tokens por etapa |
+| RNF04 | **Portabilidad:** Linux, macOS y Windows | Prueba en cada uno antes de declarar soporte. Hoy, solo Linux x86_64 |
 | RNF05 | **Resiliencia:** el fallo de una herramienta o agente no derriba la evaluación; se vuelve una laguna declarada | Prueba que simula el fallo |
 | RNF06 | **Concisión:** resumen de una pantalla, hallazgos ordenados por prioridad | Prueba de formato |
 | RNF07 | **Independencia de lenguaje:** del más antiguo al que aún no existe; las herramientas específicas solo suman | Proyectos de prueba en lenguajes distintos |
-| RNF08 | **Pocas dependencias:** lo básico funciona solo con Claude Code, Git y el intérprete de los scripts | Instalación limpia |
+| RNF08 | **Pocas dependencias:** lo básico funciona solo con Claude Code, Git y el programa que viene en el plugin | Instalación limpia |
 | RNF09 | **Documentación:** README y planificación en inglés, portugués y español, con el mismo contenido | Prueba que compara estructura, comandos y enlaces |
 | RNF11 | **Independencia de IA:** funciona en cualquier agente que lea archivos y ejecute comandos, incluso con un modelo local | El mismo proyecto de prueba en cada herramienta declarada |
 | RNF10 | **Honestidad:** ningún número de desempeño o ahorro sin una medición publicada | Revisión |

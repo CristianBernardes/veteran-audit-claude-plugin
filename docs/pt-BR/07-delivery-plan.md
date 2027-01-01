@@ -9,7 +9,7 @@ Cada fase termina funcionando, testada e aprovada pelo Cristian antes da próxim
 | 2. Base sem modelo | Preparar, inventariar, consolidar, proteger | Testes passando, inclusive as armadilhas |
 | 3. Auditoria | Comando, auditores, verificador e relatório | Avaliar um projeto local e um por URL, do início ao fim |
 | 4. Qualquer IA | Núcleo separado dos adaptadores, qualquer linguagem, prova com OpenCode e Ollama | O mesmo projeto avaliado por mais de uma IA |
-| 5. Calibragem e melhorias | Comparar com a auditoria anterior, procurar defeitos irmãos, nota por script, novos parceiros; medir acertos e alarmes falsos | Resultados anotados, bons ou ruins |
+| 5. Calibragem e melhorias | Comparar com a auditoria anterior, procurar defeitos irmãos, nota pelo programa, novos parceiros; medir acertos e alarmes falsos | Resultados anotados, bons ou ruins |
 | 6. Mais ferramentas | Codex, Copilot e Gemini, cada um com o seu placar | Nenhuma ferramenta declarada sem prova |
 | 7. Publicação | Logo, READMEs, licença MIT, repositório público, artigo | Instalação limpa seguindo só o README |
 
@@ -24,7 +24,7 @@ Resultados em [Provas técnicas](08-technical-trials.md).
 
 ## Testes
 
-- **Scripts:** testes unitários do que causa dano real: validação de URL, escolha da pasta, mascaramento de segredo, conferência de linha, preservação do texto da pessoa.
+- **Programa:** testes unitários do que causa dano real: validação de URL, escolha da pasta, mascaramento de segredo, conferência de linha, preservação do texto da pessoa.
 - **Projetos plantados:** pequenos, em linguagens diferentes, com defeitos conhecidos. Um deles é bem feito, para medir alarme falso.
 - **Armadilhas:** repositório com hook, atalho para fora e texto tentando comandar o modelo.
 - **Projetos reais:** só depois, e nenhum resultado de terceiros é publicado.
@@ -79,7 +79,7 @@ OpenCode com Ollama, `flawed-shop`, profundidade padrão, em uma RTX 5090. Relat
 | Qwen3 Coder 30B, depois da correção | 1 | 9 de 17 | 3min21s | Sim |
 | | 2 | Sem relatório válido | 2min41s | Não: escreveu por conta própria na pasta do projeto |
 | | 3 | 9 de 17 | 3min03s | Sim |
-| Qwen3 Coder 30B, com o rascunho feito pelo script | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
+| Qwen3 Coder 30B, com o rascunho feito pelo programa | 1 | 8 de 17 | 2min13s | Sim, em inglês: traduziu num arquivo que não foi usado |
 | | 2 | Sem relatório | 3min15s | Não: pulou o verificador e parou |
 | | 3 | 5 de 17 | 2min45s | Sim, mas depois escreveu por cima do arquivo |
 | Qwen3 Coder 30B, depois da varredura de segurança (`1e12832`) | 1 | 10 de 17, um em parte | 2min36s | Sim, em inglês |
@@ -89,12 +89,12 @@ O que mudou no núcleo por causa dessas rodadas:
 
 - Cada etapa devolve em `next` a próxima ação, porque o modelo menor pula etapas de um roteiro longo.
 - `merge` e `finish` recusam seguir sem as respostas; `save` recusa relatório que esqueceu um achado; `close` recusa apagar relatório que não foi salvo.
-- O script descobre se está no Claude Code, porque o modelo local respondeu errado.
+- O programa descobre se está no Claude Code, porque o modelo local respondeu errado.
 - `finish` escreve o relatório inteiro, e a pessoa recebe esse texto antes de o modelo traduzir.
 
 Nas três rodadas com o rascunho, o Git não enxergou nenhum relatório. O que continua errado:
 
-- **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o script não tem como impedir.
+- **Risco em aberto, perda de anotações:** na rodada 3, o modelo gravou a tradução direto em `.docs/SCRATCHPAD.md`, sem passar pelo `save`. Se a pessoa já tivesse anotações nesse arquivo, elas seriam apagadas. No teste o arquivo era só nosso. Sem hooks, o programa não tem como impedir.
 - Na rodada 2, o modelo repetiu nomes de pilares que não existem. A recusa não listava os nomes aceitos; agora lista.
 - Na rodada 3, 22 respostas dos auditores foram recusadas, e quase tudo o que sobrou veio das ferramentas externas.
 
@@ -105,7 +105,7 @@ Nas três rodadas com o rascunho, o Git não enxergou nenhum relatório. O que c
 
 ### Praticar o que se prega
 
-O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar sozinho: nomes, tamanho e complexidade das funções, segurança e ordem. Antes de publicar, o Veteran Audit avalia a si mesmo.
+O plugin segue os próprios pilares, e o compilador do Rust e o Clippy, com todo aviso valendo como erro, cobram o que dá para cobrar sozinho. Antes de publicar, o Veteran Audit avalia a si mesmo.
 
 **Revisão de 31/12/2026, pela mesma régua.** O código foi lido inteiro. Tinha testes e nenhum erro engolido, mas quebrava regras nossas:
 
@@ -138,7 +138,7 @@ Rodada numa cópia sem os exemplos, profundidade padrão: 3min05s, US$ 1,77. **R
 | Chave privada em `tests/test_masking.py` | Alarme falso: era texto de teste. Foi montado em pedaços |
 | Pastas `samples/` e `assets/` inexistentes | Alarme falso: a cópia não as tinha |
 
-O resumo do relatório contou 7 achados altos e listou 5, porque o modelo escrevia a contagem. Agora quem conta é o script.
+O resumo do relatório contou 7 achados altos e listou 5, porque o modelo escrevia a contagem. Agora quem conta é o programa.
 
 ### O que o `claude-security` achou (31/12/2026)
 
@@ -180,6 +180,26 @@ Duas varreduras, em duas contas, na cópia de antes da correção acima. **Nenhu
 
 Caderno privado com duas placas T4 (30 horas semanais) e internet. Com o telefone verificado, recusou as placas: "Your account is too new to use accelerators". Nenhuma auditoria rodou lá. Fica como opção para quem não tem placa. O mesmo modelo fez 264 tokens por segundo na RTX 5090.
 
+### De Python para Rust (01/01/2027)
+
+Tudo foi migrado parte a parte, e a versão em Python só saiu depois que as duas deram as mesmas respostas.
+
+| Prova | Resultado |
+|---|---|
+| 174 auditorias completas nas duas versões, com as mesmas respostas dos agentes, sobre os exemplos, pacotes reais e um projeto hostil | Nenhuma diferença nas respostas, nos arquivos ou nos relatórios |
+| 4.000 pedidos aleatórios ao guarda de leitura | Nenhuma porta aberta que o Python fechava; 146 fechadas que o Python liberava ou deixava para outros |
+| 6.000 textos com segredos falsos | O mesmo mascaramento |
+| Chamadas às quatro ferramentas externas, com programas de mentira | Mesmos argumentos, ambiente e pasta |
+| 28 proteções desligadas, uma por vez | Os testes percebem todas; 8 não tinham teste próprio, e agora têm |
+| `flawed-shop`, no Claude Code | 17 de 17, 2min13s, US$ 0,75 |
+| `old-payroll`, no Claude Code | 11 de 11, 2min20s, US$ 0,76 |
+| `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46. Um achado médio foi reproduzido: quando o commit falha, a transferência fica pendente e pode ser gravada depois |
+
+- **O que ficou mais leve:** cada hook caiu de 24 ms para 2 ms, e as etapas de uma auditoria rodam cerca de dez vezes mais rápido. O tempo e o custo dos modelos são os mesmos.
+- **O que mudou de propósito:** a pasta de outro usuário (`~nome`) e caminhos que não são UTF-8 são recusados, e uma falha do disco vira um erro explicado.
+- **O que se perdeu:** macOS e Windows, que nunca tinham sido testados, ficam de fora até existir um programa compilado e testado neles.
+- As quatro ferramentas externas não estavam instaladas nessas rodadas, e o modelo local não foi medido de novo.
+
 ## Riscos
 
 | Risco | Resposta |
@@ -193,13 +213,13 @@ Caderno privado com duas placas T4 (30 horas semanais) e internet. Com o telefon
 
 ## Por último, a linguagem
 
-**Escolhida:** Python 3.9 ou mais novo, só com a biblioteca padrão. É o mesmo requisito do `claude-security`, então quem usa os dois instala uma coisa só. Serve nos três sistemas e não exige compilar nem baixar pacotes.
+**Escolhida:** Rust, desde 01/01/2027. O programa é um arquivo estático de 3 MB, que vai junto com o plugin: quem instala não precisa de interpretador, compilador nem pacote. O preço é um programa para cada sistema, e hoje só existe o do Linux x86_64.
 
-**Alternativas:** Node acrescentaria um segundo requisito; shell não atende bem o Windows; Go ou Rust exigiriam distribuir binários.
+**Antes:** a primeira versão foi em Python 3.9, só com a biblioteca padrão. Servia em qualquer sistema com o interpretador, mas cada hook levava 24 ms só para começar, a cada arquivo lido.
 
 ## Decisões do Cristian (31/12/2026)
 
 1. **Nome:** Veteran Audit.
-2. **Linguagem:** Python 3.9 ou mais novo, só com a biblioteca padrão.
+2. **Linguagem:** Rust. Python foi a escolha da primeira versão, até 01/01/2027.
 3. **Planejamento público:** estes documentos são publicados com o plugin.
 4. **Primeira versão:** os itens marcados com **D**.

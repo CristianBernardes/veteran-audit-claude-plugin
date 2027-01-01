@@ -9,7 +9,7 @@ Each phase ends working, tested and approved by Cristian before the next.
 | 2. Base without a model | Prepare, inventory, consolidate, protect | Tests passing, including the traps |
 | 3. Audit | Command, auditors, verifier and report | It assesses one local project and one by URL, from start to finish |
 | 4. Any AI | Core separated from the adapters, any language, trial with OpenCode and Ollama | The same project assessed by more than one AI |
-| 5. Calibration and improvements | Compare with the previous audit, look for sibling defects, score by script, new partners; measure hits and false alarms | Results recorded, good or bad |
+| 5. Calibration and improvements | Compare with the previous audit, look for sibling defects, score by the program, new partners; measure hits and false alarms | Results recorded, good or bad |
 | 6. More tools | Codex, Copilot and Gemini, each with its own scoreboard | No tool declared without proof |
 | 7. Publication | Logo, READMEs, MIT license, public repository, article | Clean install following only the README |
 
@@ -24,7 +24,7 @@ Results in [Technical trials](08-technical-trials.md).
 
 ## Tests
 
-- **Scripts:** unit tests of what causes real damage: URL validation, choice of folder, secret masking, line checking, preservation of the person's text.
+- **Program:** unit tests of what causes real damage: URL validation, choice of folder, secret masking, line checking, preservation of the person's text.
 - **Planted projects:** small, in different languages, with known defects. One of them is well made, to measure false alarms.
 - **Traps:** repository with a hook, symlink to the outside and text trying to command the model.
 - **Real projects:** only later, and no third-party result is published.
@@ -79,7 +79,7 @@ OpenCode with Ollama, `flawed-shop`, standard depth, on an RTX 5090. Reports rea
 | Qwen3 Coder 30B, after the fix | 1 | 9 of 17 | 3min21s | Yes |
 | | 2 | No valid report | 2min41s | No: it wrote to the project folder on its own |
 | | 3 | 9 of 17 | 3min03s | Yes |
-| Qwen3 Coder 30B, with the draft made by the script | 1 | 8 of 17 | 2min13s | Yes, in English: it translated into a file that was not used |
+| Qwen3 Coder 30B, with the draft made by the program | 1 | 8 of 17 | 2min13s | Yes, in English: it translated into a file that was not used |
 | | 2 | No report | 3min15s | No: it skipped the verifier and stopped |
 | | 3 | 5 of 17 | 2min45s | Yes, but then it wrote over the file |
 | Qwen3 Coder 30B, after the security scan (`1e12832`) | 1 | 10 of 17, one in part | 2min36s | Yes, in English |
@@ -89,12 +89,12 @@ What changed in the core because of these runs:
 
 - Each step returns the next action in `next`, because the smaller model skips steps of a long script.
 - `merge` and `finish` refuse to go on without the answers; `save` refuses a report that forgot a finding; `close` refuses to delete a report that was not saved.
-- The script finds out whether it is in Claude Code, because the local model answered wrongly.
+- The program finds out whether it is in Claude Code, because the local model answered wrongly.
 - `finish` writes the whole report, and the person gets that text before the model translates it.
 
 In the three runs with the draft, Git saw no report. What is still wrong:
 
-- **Open risk, loss of notes:** in run 3, the model wrote the translation straight into `.docs/SCRATCHPAD.md`, without going through `save`. If the person already had notes in that file, they would be erased. In the test the file was only ours. Without hooks, the script cannot prevent it.
+- **Open risk, loss of notes:** in run 3, the model wrote the translation straight into `.docs/SCRATCHPAD.md`, without going through `save`. If the person already had notes in that file, they would be erased. In the test the file was only ours. Without hooks, the program cannot prevent it.
 - In run 2, the model repeated names of pillars that do not exist. The refusal did not list the accepted names; now it does.
 - In run 3, 22 answers from the auditors were refused, and almost everything left came from the external tools.
 
@@ -105,7 +105,7 @@ In the three runs with the draft, Git saw no report. What is still wrong:
 
 ### Practicing what we preach
 
-The plugin follows its own pillars, and `ruff.toml` enforces what can be enforced automatically: names, size and complexity of functions, security and order. Before publication, Veteran Audit assesses itself.
+The plugin follows its own pillars, and the Rust compiler and Clippy, with every warning as an error, enforce what can be enforced automatically. Before publication, Veteran Audit assesses itself.
 
 **Review of 2026-12-31, by the same yardstick.** The code was read in full. It had tests and no swallowed errors, but it broke rules of ours:
 
@@ -138,7 +138,7 @@ Run on a copy without the samples, standard depth: 3min05s, US$ 1.77. **It faile
 | Private key in `tests/test_masking.py` | False alarm: it was test text. It was assembled in pieces |
 | Missing `samples/` and `assets/` folders | False alarm: the copy did not have them |
 
-The report summary counted 7 high findings and listed 5, because the model wrote the count. The script now counts them.
+The report summary counted 7 high findings and listed 5, because the model wrote the count. The program now counts them.
 
 ### What `claude-security` found (2026-12-31)
 
@@ -180,6 +180,26 @@ Two scans, on two accounts, on the copy from before the fix above. **Neither fin
 
 Private notebook with two T4 cards (30 hours a week) and internet. With the phone verified, it refused the cards: "Your account is too new to use accelerators". No audit ran there. It stays as an option for those without a card. The same model did 264 tokens per second on the RTX 5090.
 
+### From Python to Rust (2027-01-01)
+
+Everything was ported part by part, and the Python version was only removed after both gave the same answers.
+
+| Proof | Result |
+|---|---|
+| 174 complete audits in both versions, with the same answers from the agents, over the samples, real packages and a hostile project | No difference in the replies, the files or the reports |
+| 4,000 random requests to the reading guard | No door opened that Python closed; 146 were closed that Python left to others or allowed |
+| 6,000 texts with false secrets | The same masking |
+| Calls to the four external tools, with fake programs | The same arguments, environment and folder |
+| 28 protections turned off, one at a time | The tests notice all of them; 8 had no test of their own, and now have one |
+| `flawed-shop`, in Claude Code | 17 of 17, 2min13s, US$ 0.75 |
+| `old-payroll`, in Claude Code | 11 of 11, 2min20s, US$ 0.76 |
+| `sound-ledger`, in Claude Code | No critical or high finding, 1min24s, US$ 0.46. One medium finding was reproduced: when the commit fails, the transfer stays pending and may be saved later |
+
+- **What got lighter:** each hook went from 24 ms to 2 ms, and the steps of an audit run about ten times faster. The time and the cost of the models are the same.
+- **What changed on purpose:** the home of another user (`~name`) and paths that are not UTF-8 are refused, and a failure of the disk becomes an explained error.
+- **What was lost:** macOS and Windows, which had never been tested, stay out until there is a program built and tested there.
+- The four external tools were not installed in these runs, and the local model was not measured again.
+
 ## Risks
 
 | Risk | Response |
@@ -193,13 +213,13 @@ Private notebook with two T4 cards (30 hours a week) and internet. With the phon
 
 ## Last of all, the language
 
-**Chosen:** Python 3.9 or later, with only the standard library. It is the same requirement as `claude-security`, so anyone who uses both installs a single thing. It works on all three systems and needs no compiling or package downloads.
+**Chosen:** Rust, since 2027-01-01. The program is a single static file of 3 MB, which goes with the plugin: whoever installs it needs no interpreter, compiler or package. The price is one program for each system, and today there is only the one for Linux x86_64.
 
-**Alternatives:** Node would add a second requirement; shell does not serve Windows well; Go or Rust would require distributing binaries.
+**Before:** the first version was in Python 3.9, with only the standard library. It worked on any system with the interpreter, but each hook took 24 ms just to start, at every file read.
 
 ## Cristian's decisions (2026-12-31)
 
 1. **Name:** Veteran Audit.
-2. **Language:** Python 3.9 or later, with only the standard library.
+2. **Language:** Rust. Python was the choice of the first version, until 2027-01-01.
 3. **Public planning:** these documents are published with the plugin.
 4. **First version:** the items marked **D**.

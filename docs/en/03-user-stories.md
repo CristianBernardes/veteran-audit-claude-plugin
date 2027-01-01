@@ -34,7 +34,7 @@
 ## H5. Trust the findings
 **As** a technical lead, **I want** evidence in every finding, **so that** I do not spend the team's time on false alarms. *(RF09, RF11, RF12, RN01)*
 
-- Every finding has an existing file and line; a script checks this before writing.
+- Every finding has an existing file and line; a program checks this before writing.
 - A critical or high finding went through a second agent. What it refuted does not enter the list.
 - The same defect seen by two sources appears once, citing both.
 

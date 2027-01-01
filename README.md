@@ -16,7 +16,7 @@ A tree keeps every year it lived through in its rings. Old code does too, and th
 
 ## Install
 
-You need [Claude Code](https://code.claude.com), Git and Python 3.9 or later. There are no packages to install.
+You need [Claude Code](https://code.claude.com) and Git, on Linux x86_64. The program comes ready in the plugin, and there is nothing else to install.
 
 ```text
 /plugin marketplace add CristianBernardes/veteran-audit-claude-plugin
@@ -53,29 +53,29 @@ If they are installed, it also runs [Gitleaks](https://github.com/gitleaks/gitle
 
 ## Why you can check it
 
-- Every finding from an auditor quotes the line. A script looks for that text in the file and rejects the finding if it is not there.
+- Every finding from an auditor quotes the line. A program looks for that text in the file and rejects the finding if it is not there.
 - Critical and high findings go to a second agent, whose job is to refute them.
 - What was not examined is listed as a gap, never as a good result.
 - There is no score from 0 to 100. Models vary between runs, and a number would promise a precision that does not exist.
 
 ## Measured results
 
-One run each, on Linux with Claude Code, `standard` depth, on 2026-12-31. The cost is the one Claude Code reported.
+One run each, on Linux with Claude Code, `standard` depth, on 2027-01-01, with the version in Rust. The cost is the one Claude Code reported.
 
 | Project | Result | Time | Cost |
 |---|---|---|---|
-| [`flawed-shop`](samples/flawed-shop), 17 planted defects | 17 found | 2min25s | US$ 0.81 |
-| [`old-payroll`](samples/old-payroll), COBOL and JCL, 11 planted defects | 11 found, plus 2 we had not noticed | 2min12s | US$ 0.68 |
-| [`sound-ledger`](samples/sound-ledger), carefully written | No serious false alarm, and one real defect, now fixed | 1min19s | US$ 0.41 |
+| [`flawed-shop`](samples/flawed-shop), 17 planted defects | 17 found | 2min13s | US$ 0.75 |
+| [`old-payroll`](samples/old-payroll), COBOL and JCL, 11 planted defects | 11 found | 2min20s | US$ 0.76 |
+| [`sound-ledger`](samples/sound-ledger), carefully written | No critical or high finding, and one real defect, still to be fixed | 1min24s | US$ 0.46 |
 
-An earlier run on `flawed-shop` found 16 of 17. These samples are small, and the person who planted the defects also wrote the checklists: this is a good sign, not a measure of quality. A real project costs more.
+An earlier run on `flawed-shop`, with the version in Python, found 16 of 17. These samples are small, and the person who planted the defects also wrote the checklists: this is a good sign, not a measure of quality. A real project costs more.
 
 ## Where it works
 
 | Environment | State |
 |---|---|
 | Claude Code on Linux | Tested |
-| Claude Code on macOS and Windows | Not tested yet |
+| Claude Code on macOS and Windows | Not supported yet: the program is only built for Linux x86_64 |
 | Together with Anthropic's `claude-security` | Optional, only if you ask for it. In our test it did not finish on either of two accounts: on one, it used up the whole usage limit |
 | Local model, with OpenCode and Ollama | Experimental |
 | Other agents that read Agent Skills | Not tested. The folder `skills/audit` was designed to work alone |
@@ -85,7 +85,7 @@ An earlier run on `flawed-shop` found 16 of 17. These samples are small, and the
 The audit also runs with a model on your own computer, through [OpenCode](https://opencode.ai) and [Ollama](https://ollama.com). It is **experimental**: use it as a first look, never as the final word.
 
 - **Quality:** on `flawed-shop`, Qwen3 Coder 30B found from 5 to 11 of the 17 planted defects. Claude Code found 17. Some runs ended without a report.
-- **Your notes:** in two runs the model wrote straight into `.docs/SCRATCHPAD.md`, outside our script. Keep a copy if you have notes there.
+- **Your notes:** in two runs the model wrote straight into `.docs/SCRATCHPAD.md`, outside our program. Keep a copy if you have notes there.
 - **Hardware:** a card with 32 GB runs it in full. An RTX 5090 wrote 264 tokens per second in one short test.
 - **Setup:** temperature 0.2, 64 thousand tokens of context, and permission to read `/tmp/veteran-audit-*`.
 
@@ -109,6 +109,8 @@ Two were serious, and we reproduced both: a prepared `.git/config` in the audite
 Audit only what is yours, what is open source, or what you have permission to test. If you find a vulnerability in someone else's project, tell its maintainers in private.
 
 ## Development
+
+It needs Rust, with the target `x86_64-unknown-linux-musl`.
 
 ```text
 make check
