@@ -105,7 +105,7 @@ In the three runs with the draft, Git saw no report. What is still wrong:
 
 ### Practicing what we preach
 
-The plugin follows its own pillars, and `ruff.toml` enforces what can be enforced automatically: names, size and complexity of functions, security and order. Before publication, Veteran Audit assesses itself.
+The plugin follows its own pillars, and the Rust compiler and Clippy, with every warning as an error, enforce what can be enforced automatically. Before publication, Veteran Audit assesses itself.
 
 **Review of 2026-12-31, by the same yardstick.** The code was read in full. It had tests and no swallowed errors, but it broke rules of ours:
 

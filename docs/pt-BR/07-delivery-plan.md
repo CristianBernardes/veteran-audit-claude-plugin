@@ -105,7 +105,7 @@ Nas três rodadas com o rascunho, o Git não enxergou nenhum relatório. O que c
 
 ### Praticar o que se prega
 
-O plugin segue os próprios pilares, e o `ruff.toml` cobra o que dá para cobrar sozinho: nomes, tamanho e complexidade das funções, segurança e ordem. Antes de publicar, o Veteran Audit avalia a si mesmo.
+O plugin segue os próprios pilares, e o compilador do Rust e o Clippy, com todo aviso valendo como erro, cobram o que dá para cobrar sozinho. Antes de publicar, o Veteran Audit avalia a si mesmo.
 
 **Revisão de 31/12/2026, pela mesma régua.** O código foi lido inteiro. Tinha testes e nenhum erro engolido, mas quebrava regras nossas:
 

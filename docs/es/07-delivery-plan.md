@@ -105,7 +105,7 @@ En las tres ejecuciones con el borrador, Git no vio ningún informe. Lo que sigu
 
 ### Practicar lo que se predica
 
-El plugin sigue sus propios pilares, y `ruff.toml` exige lo que se puede exigir de forma automática: nombres, tamaño y complejidad de las funciones, seguridad y orden. Antes de publicar, Veteran Audit se evalúa a sí mismo.
+El plugin sigue sus propios pilares, y el compilador de Rust y Clippy, con todo aviso como error, exigen lo que se puede exigir de forma automática. Antes de publicar, Veteran Audit se evalúa a sí mismo.
 
 **Revisión del 31/12/2026, con la misma vara.** El código se leyó entero. Tenía pruebas y ningún error tragado, pero rompía reglas nuestras:
 
