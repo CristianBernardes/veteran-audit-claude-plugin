@@ -9,6 +9,8 @@ repository = "https://github.com/CristianBernardes/veteran-audit-claude-plugin"
 publish = false
 
 [dependencies]
+caseless = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4", features = ["derive"] }
 indexmap = { version = "2", features = ["serde"] }
 regex = "1"

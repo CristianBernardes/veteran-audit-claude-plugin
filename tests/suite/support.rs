@@ -93,3 +93,13 @@ pub fn merge(fields: &mut Value, changes: Value) {
     let Value::Object(changes) = changes else { panic!("the changes must be an object") };
     fields.as_object_mut().unwrap().extend(changes);
 }
+
+/// The coverage of a planned audit, with some fields changed by the test.
+pub fn coverage(changes: Value) -> Value {
+    let mut fields = json!({
+        "depth": "standard", "source_files": 6, "files_planned": 9, "files_with_secrets_not_read": [], "scanners": [],
+        "reading_limits": "only_requested", "excluded_by_the_project": [], "left_out": {}, "too_many_files": false,
+    });
+    merge(&mut fields, changes);
+    fields
+}

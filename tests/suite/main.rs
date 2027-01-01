@@ -1,14 +1,19 @@
 //! Every test uses real folders and repositories. Nothing here uses the network.
 
 mod answers;
+mod draft;
 mod findings;
 mod git;
+mod guidance;
 mod inventory;
 mod languages;
 mod markdown;
 mod masking;
 mod paths;
+mod plan;
 mod programs;
+mod report;
+mod scanners;
 mod severity;
 mod support;
 mod target;
