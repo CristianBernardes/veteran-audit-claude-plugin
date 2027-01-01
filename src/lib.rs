@@ -1,8 +1,10 @@
 //! Audits a project in steps, and keeps the agents that read it inside that project.
 
+pub mod contracts;
 pub mod errors;
 pub mod git;
 pub mod groups;
+pub mod inventory;
 pub mod languages;
 pub mod markdown;
 pub mod masking;

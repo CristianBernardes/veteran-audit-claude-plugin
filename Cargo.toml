@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+indexmap = { version = "2", features = ["serde"] }
 regex = "1"
 rustix = { version = "1", features = ["process"] }
 serde = { version = "1", features = ["derive"] }
