@@ -190,7 +190,7 @@ Everything was ported part by part, and the Python version was only removed afte
 | 4,000 random requests to the reading guard | No door opened that Python closed; 146 were closed that Python left to others or allowed |
 | 6,000 texts with false secrets | The same masking |
 | Calls to the four external tools, with fake programs | The same arguments, environment and folder |
-| 28 protections turned off, one at a time | The 176 tests notice all of them; 8 had no test of their own, and now have one |
+| 28 protections turned off, one at a time | The tests notice all of them; 8 had no test of their own, and now have one |
 | `flawed-shop`, in Claude Code | 17 of 17, 2min13s, US$ 0.75 |
 | `old-payroll`, in Claude Code | 11 of 11, 2min20s, US$ 0.76 |
 | `sound-ledger`, in Claude Code | No critical or high finding, 1min24s, US$ 0.46 |

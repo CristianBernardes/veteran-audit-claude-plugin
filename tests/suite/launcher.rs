@@ -59,3 +59,13 @@ fn the_program_has_no_path_of_the_computer_that_built_it() {
     let program = String::from_utf8_lossy(&fs::read(folder).unwrap()).into_owned();
     assert!(!program.contains(env!("CARGO_MANIFEST_DIR")) && !program.contains("/home/"));
 }
+
+/// Claude Code only updates a plugin when its version changes.
+#[test]
+fn the_program_and_the_plugin_have_the_same_version() {
+    let manifest = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(".claude-plugin/plugin.json")).unwrap();
+    let manifest: Value = serde_json::from_slice(&manifest).unwrap();
+    let output = Command::new(launcher()).arg("--version").output().unwrap();
+    let version = format!("veteran-audit {}\n", manifest["version"].as_str().unwrap());
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), version);
+}

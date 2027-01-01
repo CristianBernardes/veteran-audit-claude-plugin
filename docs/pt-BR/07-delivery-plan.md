@@ -190,7 +190,7 @@ Tudo foi migrado parte a parte, e a versão em Python só saiu depois que as dua
 | 4.000 pedidos aleatórios ao guarda de leitura | Nenhuma porta aberta que o Python fechava; 146 fechadas que o Python liberava ou deixava para outros |
 | 6.000 textos com segredos falsos | O mesmo mascaramento |
 | Chamadas às quatro ferramentas externas, com programas de mentira | Mesmos argumentos, ambiente e pasta |
-| 28 proteções desligadas, uma por vez | Os 176 testes percebem todas; 8 não tinham teste próprio, e agora têm |
+| 28 proteções desligadas, uma por vez | Os testes percebem todas; 8 não tinham teste próprio, e agora têm |
 | `flawed-shop`, no Claude Code | 17 de 17, 2min13s, US$ 0,75 |
 | `old-payroll`, no Claude Code | 11 de 11, 2min20s, US$ 0,76 |
 | `sound-ledger`, no Claude Code | Nenhum achado crítico ou alto, 1min24s, US$ 0,46 |
